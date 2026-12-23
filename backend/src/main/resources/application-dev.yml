@@ -1,0 +1,16 @@
+spring:
+  config:
+    import: "optional:file:../.env[.properties]"
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:${DB_PORT:5433}/${DB_NAME:kasiconnect}}
+    username: ${DB_USERNAME:kasiconnect}
+    password: ${DB_PASSWORD}
+
+server:
+  port: ${SERVER_PORT:8081}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
