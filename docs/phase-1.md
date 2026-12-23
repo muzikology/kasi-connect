@@ -22,5 +22,5 @@ Placeholder screens are allowed in this phase only. No authentication or busines
 - [x] The health endpoint reports UP
 - [x] Testcontainers tests verify the database setup and error format
 - [x] `./mvnw verify`, `flutter analyze` and `flutter test` pass
-- [ ] CI passes (not yet run: needs a GitHub remote)
+- [x] CI passes
 - [x] No secrets are committed
