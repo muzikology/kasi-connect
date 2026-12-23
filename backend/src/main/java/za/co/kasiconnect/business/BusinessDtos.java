@@ -101,6 +101,7 @@ public final class BusinessDtos {
             boolean agentAssisted,
             boolean confirmationDue,
             List<String> missingToSubmit,
-            Instant updatedAt) {
+            Instant updatedAt,
+            Long version) {
     }
 }

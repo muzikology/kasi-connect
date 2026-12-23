@@ -8,6 +8,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+import jakarta.persistence.EntityManager;
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
@@ -45,10 +47,12 @@ public class BusinessService {
     private final ImageProcessor images;
     private final StorageService storage;
     private final ApplicationEventPublisher events;
+    private final EntityManager entityManager;
 
     public BusinessService(BusinessRepository businesses, CategoryRepository categories, UserRepository users,
             ConsentService consents, Areas areas, ImageProcessor images, StorageService storage,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events, EntityManager entityManager) {
+        this.entityManager = entityManager;
         this.businesses = businesses;
         this.categories = categories;
         this.users = users;
@@ -150,6 +154,10 @@ public class BusinessService {
                 if (business.getItems().size() >= MAX_ITEMS) {
                     throw conflict("ITEM_LIMIT", "You have reached the number of items allowed.");
                 }
+                // Item ids are public, so one that belongs to another listing must never be adopted.
+                if (entityManager.find(CatalogueItem.class, wanted) != null) {
+                    throw conflict("ITEM_ID_TAKEN", "Use a new id for this item.");
+                }
                 item = new CatalogueItem(wanted, business);
                 business.getItems().add(item);
             }
@@ -233,7 +241,8 @@ public class BusinessService {
 
     @Scheduled(fixedDelayString = "PT12H", initialDelayString = "PT5M")
     public void purgeUnclaimedDrafts() {
-        businesses.findByOwnerIdIsNullAndCreatedAtBefore(Instant.now().minus(UNCLAIMED_DRAFT_LIFETIME))
+        businesses.findByOwnerIdIsNullAndStatusAndCreatedAtBefore(ListingStatus.DRAFT,
+                        Instant.now().minus(UNCLAIMED_DRAFT_LIFETIME))
                 .forEach(this::remove);
     }
 
@@ -266,6 +275,8 @@ public class BusinessService {
         if (l != null) {
             business.locate(Location.of(l.latitude(), l.longitude(), clean(l.suburb()), clean(l.landmark()),
                     clean(l.streetAddress()), request.homeBased(), areas));
+        } else if (business.getLocation() != null) {
+            business.getLocation().derivePublicPoint(request.homeBased(), areas);
         }
     }
 

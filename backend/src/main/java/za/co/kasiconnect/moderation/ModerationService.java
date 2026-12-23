@@ -76,8 +76,15 @@ public class ModerationService {
         return BusinessMapper.toManaged(find(id));
     }
 
-    public BusinessDtos.ManagedBusiness decide(UUID id, Action action, String reason, UUID adminId) {
+    public BusinessDtos.ManagedBusiness decide(UUID id, Action action, String reason, Long seenVersion,
+            UUID adminId) {
         Business business = find(id);
+        // An approval applies only to what the administrator actually saw.
+        if ((action == Action.APPROVE || action == Action.APPROVE_CHANGES)
+                && !business.getVersion().equals(seenVersion)) {
+            throw new ApiException(HttpStatus.CONFLICT, "LISTING_CHANGED",
+                    "The owner changed this listing. Reload and check it again.");
+        }
         switch (action) {
             case APPROVE -> from(business, ListingStatus.PENDING_REVIEW, Business::approve);
             case REJECT -> from(business, ListingStatus.PENDING_REVIEW, b -> b.reject(reason));

@@ -18,7 +18,7 @@ public interface BusinessRepository extends JpaRepository<Business, UUID> {
 
     List<Business> findByOwnerIdIsNullAndOwnerPhone(String ownerPhone);
 
-    List<Business> findByOwnerIdIsNullAndCreatedAtBefore(Instant before);
+    List<Business> findByOwnerIdIsNullAndStatusAndCreatedAtBefore(ListingStatus status, Instant before);
 
     long countByOwnerId(UUID ownerId);
 

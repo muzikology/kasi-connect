@@ -30,7 +30,7 @@ import za.co.kasiconnect.common.audit.AuditLog;
 @RestController
 public class AdminController {
 
-    public record Reason(@NotBlank @Size(max = 500) String reason) {
+    public record Decision(@NotBlank @Size(max = 500) String reason, Long version) {
     }
 
     public record Resolution(boolean upheld, @NotBlank @Size(max = 500) String note) {
@@ -61,9 +61,10 @@ public class AdminController {
 
     @PostMapping("/admin/businesses/{id}/actions/{action}")
     BusinessDtos.ManagedBusiness decide(@PathVariable("id") UUID id,
-            @PathVariable("action") ModerationService.Action action, @Valid @RequestBody Reason request,
+            @PathVariable("action") ModerationService.Action action, @Valid @RequestBody Decision request,
             @AuthenticationPrincipal Jwt jwt) {
-        return moderation.decide(id, action, request.reason(), UUID.fromString(jwt.getSubject()));
+        return moderation.decide(id, action, request.reason(), request.version(),
+                UUID.fromString(jwt.getSubject()));
     }
 
     @GetMapping("/admin/reports")

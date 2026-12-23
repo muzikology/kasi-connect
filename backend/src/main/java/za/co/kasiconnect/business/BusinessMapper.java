@@ -31,7 +31,7 @@ public final class BusinessMapper {
                 b.isPhoneVerified(), b.isIdentityVerified(), b.getAgentId() != null,
                 b.getStatus() == ListingStatus.PUBLISHED && b.getDetailsConfirmedAt() != null
                         && b.getDetailsConfirmedAt().isBefore(Instant.now().minus(CONFIRM_EVERY)),
-                missingToSubmit(b), b.getUpdatedAt());
+                missingToSubmit(b), b.getUpdatedAt(), b.getVersion());
     }
 
     public static BusinessDtos.ItemView toItem(CatalogueItem i) {

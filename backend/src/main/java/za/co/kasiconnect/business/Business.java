@@ -313,6 +313,10 @@ public class Business {
         return detailsConfirmedAt;
     }
 
+    public Long getVersion() {
+        return version;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }

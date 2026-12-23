@@ -8,6 +8,12 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>KasiConnect</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>To show businesses near you, only when you ask.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>To take photos of your business.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To add photos of your business.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

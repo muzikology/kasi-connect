@@ -31,6 +31,26 @@ jobs:
       # Compiler warnings fail the build (static analysis); tests use Testcontainers.
       - run: ./mvnw -B verify
 
+  admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm audit --audit-level=high
+
   mobile:
     runs-on: ubuntu-latest
     timeout-minutes: 30

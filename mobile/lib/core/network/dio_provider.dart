@@ -17,7 +17,8 @@ final dioProvider = Provider<Dio>((ref) {
     BaseOptions(
       baseUrl: _apiBaseUrl,
       connectTimeout: const Duration(seconds: 15),
-      sendTimeout: const Duration(seconds: 30),
+      // Browsers reject a send timeout on requests without a body.
+      sendTimeout: kIsWeb ? null : const Duration(seconds: 30),
       receiveTimeout: const Duration(seconds: 30),
       headers: {'Accept': 'application/json, application/problem+json'},
     ),

@@ -85,8 +85,57 @@ class ListingFlowTest extends ApiTestSupport {
 
     private org.springframework.test.web.servlet.ResultActions decide(Session admin, String id, String action)
             throws Exception {
+        long version = body(call(HttpMethod.GET, "/admin/businesses/" + id, admin, null)).path("version").asLong();
         return call(HttpMethod.POST, "/admin/businesses/" + id + "/actions/" + action, admin,
-                Map.of("reason", "Checked by a moderator"));
+                Map.of("reason", "Checked by a moderator", "version", version));
+    }
+
+    @Test
+    void approvalFailsIfTheOwnerChangedTheListingAfterItWasViewed() throws Exception {
+        Session owner = signIn(newPhone());
+        Session admin = admin();
+        String id = create(owner, "Changing Spaza", false);
+        addItem(owner, id, "Bread");
+        call(HttpMethod.POST, "/my/businesses/" + id + "/submit", owner, null).andExpect(status().isOk());
+        long seen = body(call(HttpMethod.GET, "/admin/businesses/" + id, admin, null)).path("version").asLong();
+
+        addItem(owner, id, "Something else");
+
+        call(HttpMethod.POST, "/admin/businesses/" + id + "/actions/APPROVE", admin,
+                Map.of("reason", "Looks fine", "version", seen))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("LISTING_CHANGED"));
+    }
+
+    @Test
+    void anotherListingsItemCannotBeTakenOver() throws Exception {
+        Session victim = signIn(newPhone());
+        String theirs = create(victim, "Victim Bakery", false);
+        addItem(victim, theirs, "Cake");
+        String itemId = jdbc.queryForObject("SELECT id::text FROM catalogue_items WHERE business_id = ?::uuid",
+                String.class, theirs);
+        Session attacker = signIn(newPhone());
+        String mine = create(attacker, "Other Shop", false);
+
+        call(HttpMethod.POST, "/my/businesses/" + mine + "/items", attacker,
+                Map.of("id", itemId, "type", "PRODUCT", "name", "Hijacked", "available", true))
+                .andExpect(status().isConflict());
+
+        assertThat(jdbc.queryForObject("SELECT name || ' ' || business_id FROM catalogue_items WHERE id = ?::uuid",
+                String.class, itemId)).isEqualTo("Cake " + theirs);
+    }
+
+    @Test
+    void becomingHomeBasedHidesThePointEvenWhenNoLocationIsSent() throws Exception {
+        Session owner = signIn(newPhone());
+        String id = create(owner, "Moving Home", false);
+        var request = new java.util.HashMap<>(listing("Moving Home", true));
+        request.remove("location");
+
+        call(HttpMethod.PUT, "/my/businesses/" + id, owner, request).andExpect(status().isOk());
+
+        assertThat(jdbc.queryForObject("SELECT public_latitude FROM business_locations WHERE business_id = ?::uuid",
+                Double.class, id)).isNotEqualTo(EXACT_LAT);
     }
 
     @Test

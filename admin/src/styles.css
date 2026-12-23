@@ -1,0 +1,115 @@
+:root {
+  --green: #1f5d3a;
+  --warm: #fbf8f1;
+  --amber: #f2a900;
+  font-family: system-ui, sans-serif;
+  color: #1c1b17;
+  background: var(--warm);
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 16px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 6px #0002;
+}
+.login {
+  max-width: 360px;
+  margin: 10vh auto;
+}
+label {
+  display: block;
+  margin: 12px 0;
+  font-weight: 600;
+}
+input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px;
+  font: inherit;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+}
+code {
+  display: block;
+  margin-top: 8px;
+  word-break: break-all;
+  user-select: all;
+}
+button {
+  font: inherit;
+  padding: 10px 16px;
+  border: 1px solid var(--green);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--green);
+  cursor: pointer;
+}
+button.selected,
+.login button {
+  background: var(--green);
+  color: #fff;
+}
+button:disabled {
+  opacity: 0.5;
+}
+.actions,
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: #ffe8ad;
+  font-size: 0.85em;
+}
+.changed {
+  color: #8a4b00;
+  font-weight: 700;
+}
+.error {
+  color: #a11;
+}
+dt {
+  font-weight: 600;
+}
+dd {
+  margin: 0 0 8px;
+}
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.photos figure {
+  margin: 0;
+}
+.photos img {
+  width: 140px;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 10px;
+}
