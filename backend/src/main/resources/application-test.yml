@@ -1,4 +1,8 @@
 # Testcontainers supplies the datasource.
+app:
+  sms:
+    provider: dev
+
 springdoc:
   api-docs:
     enabled: true

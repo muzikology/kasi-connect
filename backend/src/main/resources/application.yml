@@ -10,6 +10,26 @@ spring:
       pageable:
         default-page-size: 20
         max-page-size: 50
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+app:
+  secret: ${APP_SECRET:}
+  admin-phone: ${ADMIN_PHONE:}
+  sms:
+    provider: ${SMS_PROVIDER:}
+    client-id: ${SMSPORTAL_CLIENT_ID:}
+    api-secret: ${SMSPORTAL_API_SECRET:}
+  storage:
+    provider: ${STORAGE_PROVIDER:}
+    local-dir: ${STORAGE_DIR:target/dev-storage}
+    bucket: ${STORAGE_BUCKET:}
+    region: ${STORAGE_REGION:af-south-1}
+    endpoint: ${STORAGE_ENDPOINT:}
+    access-key: ${STORAGE_ACCESS_KEY:}
+    secret-key: ${STORAGE_SECRET_KEY:}
 
 management:
   endpoints:

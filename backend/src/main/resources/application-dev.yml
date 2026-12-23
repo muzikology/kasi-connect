@@ -9,6 +9,13 @@ spring:
 server:
   port: ${SERVER_PORT:8081}
 
+app:
+  sms:
+    provider: ${SMS_PROVIDER:dev}
+  cors:
+    # Allows the Flutter web preview during development.
+    allowed-origin-patterns: http://localhost:[*]
+
 springdoc:
   api-docs:
     enabled: true

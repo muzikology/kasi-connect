@@ -6,6 +6,8 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
@@ -44,6 +47,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     ProblemDetail handleForbidden(AccessDeniedException ex) {
         return Problems.of(HttpStatus.FORBIDDEN, "FORBIDDEN", "You do not have access to this resource.");
+    }
+
+    @ExceptionHandler({ OptimisticLockingFailureException.class, DataIntegrityViolationException.class })
+    ProblemDetail handleConflict(Exception ex) {
+        return Problems.of(HttpStatus.CONFLICT, "CONFLICT", "This changed while you were working. Please retry.");
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return Problems.of(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "Invalid value for " + ex.getName() + ".");
     }
 
     @ExceptionHandler(Exception.class)

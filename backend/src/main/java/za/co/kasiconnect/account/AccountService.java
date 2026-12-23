@@ -1,0 +1,97 @@
+package za.co.kasiconnect.account;
+
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import za.co.kasiconnect.business.BusinessMapper;
+import za.co.kasiconnect.business.BusinessRepository;
+import za.co.kasiconnect.business.BusinessService;
+import za.co.kasiconnect.common.audit.AuditLog;
+import za.co.kasiconnect.common.error.ApiException;
+import za.co.kasiconnect.identity.ConsentService;
+import za.co.kasiconnect.identity.User;
+import za.co.kasiconnect.identity.UserRepository;
+
+@Service
+@Transactional
+public class AccountService {
+
+    private final UserRepository users;
+    private final ConsentService consents;
+    private final BusinessRepository businesses;
+    private final BusinessService businessService;
+    private final AuditLog audit;
+    private final JdbcClient jdbc;
+
+    public AccountService(UserRepository users, ConsentService consents, BusinessRepository businesses,
+            BusinessService businessService, AuditLog audit, JdbcClient jdbc) {
+        this.users = users;
+        this.consents = consents;
+        this.businesses = businesses;
+        this.businessService = businessService;
+        this.audit = audit;
+        this.jdbc = jdbc;
+    }
+
+    @Transactional(readOnly = true)
+    public AccountController.Me me(UUID id) {
+        return view(user(id));
+    }
+
+    public AccountController.Me rename(UUID id, String name) {
+        User user = user(id);
+        user.rename(name == null || name.isBlank() ? null : name.strip());
+        return view(user);
+    }
+
+    public AccountController.Me marketing(UUID id, boolean granted) {
+        consents.setMarketing(id, granted);
+        return view(user(id));
+    }
+
+    public AccountController.Me accept(UUID id, String termsVersion, String privacyVersion) {
+        consents.requireCurrent(termsVersion, privacyVersion);
+        consents.accept(id);
+        return view(user(id));
+    }
+
+    @Transactional(readOnly = true)
+    public AccountController.Export export(UUID id) {
+        User user = user(id);
+        var reports = jdbc.sql("SELECT * FROM listing_reports WHERE reporter_id = ? ORDER BY created_at")
+                .param(id)
+                .query((rs, row) -> new AccountController.ReportMade(rs.getString("reason"), rs.getString("details"),
+                        rs.getTimestamp("created_at").toInstant()))
+                .list();
+        return new AccountController.Export(view(user), user.getCreatedAt(), consents.history(id),
+                businesses.findByOwnerIdOrOwnerPhone(id, user.getPhone()).stream()
+                        .map(BusinessMapper::toManaged)
+                        .toList(),
+                reports);
+    }
+
+    public void delete(UUID id) {
+        User user = user(id);
+        businesses.findByOwnerIdOrOwnerPhone(id, user.getPhone()).forEach(businessService::remove);
+        businesses.flush();
+        jdbc.sql("DELETE FROM otp_challenges WHERE phone = ?").param(user.getPhone()).update();
+        // Roles, consents, sessions and MFA go with the user through foreign keys.
+        users.delete(user);
+        audit.record(id, "ACCOUNT_DELETED", "USER", id, "Requested by the account holder");
+    }
+
+    private AccountController.Me view(User user) {
+        return new AccountController.Me(user.getId(), user.getPhone(), user.getDisplayName(),
+                user.getRoles().stream().map(Enum::name).sorted().toList(), consents.marketing(user.getId()),
+                !consents.acceptedCurrent(user.getId()));
+    }
+
+    private User user(UUID id) {
+        return users.findById(id).orElseThrow(
+                () -> new ApiException(HttpStatus.UNAUTHORIZED, "SESSION_EXPIRED", "Please sign in again."));
+    }
+}

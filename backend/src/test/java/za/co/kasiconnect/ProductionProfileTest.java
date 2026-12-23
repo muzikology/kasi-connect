@@ -13,7 +13,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+// Throwaway values that satisfy the start-up checks; nothing is sent.
+@SpringBootTest(properties = { "app.secret=test-only-secret-that-is-long-enough-000", "app.sms.provider=smsportal",
+        "app.sms.client-id=test", "app.sms.api-secret=test", "app.storage.provider=local" })
 @AutoConfigureMockMvc
 @ActiveProfiles("prod")
 @Import(TestcontainersConfiguration.class)
