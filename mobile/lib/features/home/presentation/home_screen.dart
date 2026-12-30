@@ -122,18 +122,25 @@ class HomeScreen extends ConsumerWidget {
                     Card(
                       color: theme.colorScheme.secondaryContainer,
                       child: Padding(
-                        padding: const EdgeInsets.all(20),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 22,
+                        ),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
                               context.l10n.listBannerTitle,
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w800,
                               ),
+                              textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 4),
-                            Text(context.l10n.listBannerBody),
+                            Text(
+                              context.l10n.listBannerBody,
+                              textAlign: TextAlign.center,
+                            ),
                             const SizedBox(height: 12),
                             FilledButton(
                               onPressed: () => context.push('/my-businesses'),
@@ -186,6 +193,32 @@ class _Hero extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Wrap(
+                spacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Image.asset(
+                      'assets/icon/icon.png',
+                      width: 58,
+                      height: 58,
+                      semanticLabel: context.l10n.appTitle,
+                    ),
+                  ),
+                  const Text(
+                    'KasiConnect',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             ActionChip(
               avatar: const Icon(Icons.place, color: AppTheme.ink, size: 18),
               label: Text(placeLabel),

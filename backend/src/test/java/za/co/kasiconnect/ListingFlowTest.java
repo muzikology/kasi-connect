@@ -201,8 +201,10 @@ class ListingFlowTest extends ApiTestSupport {
                 null, null).andReturn().getResponse().getContentAsString();
         assertThat(profile)
                 .doesNotContain("Secret Street", "Blue gate", String.valueOf(EXACT_LAT), String.valueOf(EXACT_LNG));
-        // Measured from the approximate point, so the true position scores more than zero metres.
-        assertThat(json.readTree(profile).path("summary").path("distanceMetres").asDouble()).isGreaterThan(50);
+        var summary = json.readTree(profile).path("summary");
+        assertThat(summary.path("distanceApproximate").asBoolean()).isTrue();
+        assertThat(summary.path("distanceMetres").asDouble()).isPositive();
+        assertThat(summary.path("distanceMetres").asDouble() % 500).isZero();
     }
 
     @Test

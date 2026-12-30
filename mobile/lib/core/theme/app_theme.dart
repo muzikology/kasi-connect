@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppTheme {
-  static const forestGreen = Color(0xFF1F5D3A);
-  static const deepGreen = Color(0xFF123D26);
-  static const warmWhite = Color(0xFFFBF8F1);
-  static const amber = Color(0xFFF2A900);
-  static const ink = Color(0xFF1C1B17);
+  static const forestGreen = Color(0xFF12664D);
+  static const deepGreen = Color(0xFF073B2D);
+  static const warmWhite = Color(0xFFF8F7F1);
+  static const amber = Color(0xFFFFC447);
+  static const ink = Color(0xFF17241E);
 
   static ThemeData light() {
     final colors = ColorScheme.fromSeed(seedColor: forestGreen).copyWith(
@@ -15,6 +15,8 @@ abstract final class AppTheme {
       onSecondary: ink,
       secondaryContainer: const Color(0xFFFFE8AD),
       onSecondaryContainer: ink,
+      tertiary: const Color(0xFF2C8C77),
+      onTertiary: Colors.white,
       surface: warmWhite,
       onSurface: ink,
     );
@@ -41,8 +43,8 @@ abstract final class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: Colors.white,
-        elevation: 1.5,
-        shadowColor: Colors.black26,
+        elevation: 2,
+        shadowColor: const Color(0x331A4535),
         clipBehavior: Clip.antiAlias,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -68,6 +70,14 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.white,
         indicatorColor: colors.secondaryContainer,
+        elevation: 8,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            color: selected ? forestGreen : const Color(0xFF5C6861),
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          );
+        }),
       ),
     );
   }

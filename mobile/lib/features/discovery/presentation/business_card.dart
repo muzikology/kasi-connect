@@ -5,11 +5,16 @@ import '../../../core/widgets/listing_photo.dart';
 import '../../../core/widgets/states.dart';
 import '../domain/models.dart';
 
-String? distanceText(BuildContext context, double? metres) {
+String? distanceText(
+  BuildContext context,
+  double? metres, {
+  bool approximate = false,
+}) {
   if (metres == null) return null;
-  return metres < 1000
+  final distance = metres < 1000
       ? context.l10n.metresAway((metres / 50).round() * 50)
       : context.l10n.kmAway((metres / 1000).toStringAsFixed(1));
+  return approximate ? context.l10n.approxDistance(distance) : distance;
 }
 
 class OpenBadge extends StatelessWidget {
@@ -46,7 +51,11 @@ class BusinessCard extends StatelessWidget {
     final theme = Theme.of(context);
     final where = [
       business.suburb,
-      distanceText(context, business.distanceMetres),
+      distanceText(
+        context,
+        business.distanceMetres,
+        approximate: business.distanceApproximate,
+      ),
     ].nonNulls.join(' · ');
     return Card(
       child: InkWell(

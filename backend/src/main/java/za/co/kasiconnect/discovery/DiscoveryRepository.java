@@ -96,7 +96,7 @@ public class DiscoveryRepository {
         if ("name".equals(criteria.sort())) {
             order = "lower(b.name)";
         } else if (near && !"recent".equals(criteria.sort())) {
-            order = "distance ASC NULLS LAST";
+            order = "ST_Distance(l.public_geo, " + POINT + ") ASC NULLS LAST";
         } else if (!query.isEmpty() && !"recent".equals(criteria.sort())) {
             order = "similarity(b.name, :q) DESC, b.published_at DESC";
         }
@@ -154,9 +154,15 @@ public class DiscoveryRepository {
     }
 
     private static String select(boolean near) {
-        String distance = near ? "ST_Distance(l.public_geo, " + POINT + ")" : "CAST(NULL AS double precision)";
-        return """
+        String exactDistance = "ST_Distance(l.public_geo, " + POINT + ")";
+        String distance = near
+                ? "CASE WHEN b.home_based THEN ceil(" + exactDistance
+                        + " / 500.0) * 500.0 ELSE " + exactDistance + " END"
+                : "CAST(NULL AS double precision)";
+        String distanceApproximate = near ? "b.home_based" : "false";
+        String selection = """
                 SELECT b.id, b.name, l.suburb, b.offers_delivery, b.offers_collection, b.identity_verified,
+                       %s AS distance_approximate,
                        l.public_latitude, l.public_longitude,
                        (b.owner_id IS NOT NULL AND b.phone = b.owner_phone) AS phone_verified,
                        (SELECT string_agg(c.name, ', ' ORDER BY c.name) FROM business_categories bc
@@ -164,7 +170,8 @@ public class DiscoveryRepository {
                          WHERE bc.business_id = b.id AND NOT bc.pending) AS category_names,
                        (SELECT p.id FROM business_photos p WHERE p.business_id = b.id AND NOT p.pending
                          ORDER BY p.created_at LIMIT 1) AS photo_id,
-                """ + OPEN_NOW + " AS open_now, " + distance + " AS distance ";
+                """.formatted(distanceApproximate);
+        return selection + OPEN_NOW + " AS open_now, " + distance + " AS distance ";
     }
 
     private static Map<String, Object> clock(LocalDateTime now) {
@@ -179,6 +186,6 @@ public class DiscoveryRepository {
                 rs.getBoolean("open_now"), rs.getBoolean("offers_delivery"), rs.getBoolean("offers_collection"),
                 rs.getBoolean("phone_verified"), rs.getBoolean("identity_verified"),
                 rs.getObject("photo_id", UUID.class), rs.getObject("public_latitude", Double.class),
-                rs.getObject("public_longitude", Double.class));
+                rs.getObject("public_longitude", Double.class), rs.getBoolean("distance_approximate"));
     }
 }

@@ -30,6 +30,9 @@ app:
     endpoint: ${STORAGE_ENDPOINT:}
     access-key: ${STORAGE_ACCESS_KEY:}
     secret-key: ${STORAGE_SECRET_KEY:}
+  geocoding:
+    nominatim-base-url: ${GEOCODING_BASE_URL:https://nominatim.openstreetmap.org}
+    user-agent: ${GEOCODING_USER_AGENT:KasiConnect/0.1.0 (https://github.com/muzikology/kasi-connect)}
 
 management:
   endpoints:

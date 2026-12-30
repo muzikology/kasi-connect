@@ -45,6 +45,12 @@ void main() {
       'GET /categories': (_) => (
         200,
         [
+          {
+            'id': 'c1',
+            'parentId': null,
+            'name': 'Beauty and hair',
+            'slug': 'beauty',
+          },
           {'id': 'c2', 'parentId': 'c1', 'name': 'Hair salon', 'slug': 'salon'},
         ],
       ),
@@ -105,12 +111,22 @@ void main() {
     await press(find.widgetWithText(FilledButton, 'Next'));
     expect(find.text('Required'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('name')), 'Thandi Salon');
+    expect(find.text('Beauty and hair'), findsOneWidget);
     await press(find.widgetWithText(FilterChip, 'Hair salon'));
     await press(find.widgetWithText(FilledButton, 'Next'));
+    await tester.enterText(
+      find.byKey(const Key('streetAddress-0')),
+      '12 Main Road, Soweto',
+    );
+    await press(find.text('Find address and place pin'));
+    await press(find.text('12 Main Road, Soweto, Johannesburg'));
+    expect(find.text('Pin placed'), findsOneWidget);
     await press(find.widgetWithText(FilledButton, 'Save draft'));
 
     expect(created?['name'], 'Thandi Salon');
     expect(created?['categoryIds'], ['c2']);
+    expect(created?['location']['latitude'], -26.25);
+    expect(created?['location']['longitude'], 27.85);
     expect(created?['id'], isNotEmpty);
     expect(find.textContaining('At least one product or service'), findsOne);
     expect(tester.takeException(), isNull);

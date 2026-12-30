@@ -55,7 +55,8 @@ public class SecurityConfig {
                     requests.requestMatchers("/api/v1/auth/**").permitAll();
                     requests.requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/areas", "/api/v1/legal",
                             "/api/v1/search/**", "/api/v1/businesses/*", "/api/v1/photos/*").permitAll();
-                    requests.requestMatchers(HttpMethod.POST, "/api/v1/businesses/*/reports").permitAll();
+                    requests.requestMatchers(HttpMethod.POST, "/api/v1/geocoding/search",
+                            "/api/v1/businesses/*/reports").permitAll();
                     requests.requestMatchers("/api/v1/admin/mfa/**").hasRole("ADMIN");
                     requests.requestMatchers("/api/v1/admin/**").hasAuthority("VERIFIED_ADMIN");
                     requests.requestMatchers("/api/v1/agent/**").hasRole("AGENT");

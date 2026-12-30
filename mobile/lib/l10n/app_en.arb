@@ -33,6 +33,18 @@
   "@metresAway": {"placeholders": {"metres": {"type": "int"}}},
   "kmAway": "{km} km away",
   "@kmAway": {"placeholders": {"km": {"type": "String"}}},
+  "approxDistance": "About {distance} (approximate business location)",
+  "@approxDistance": {"placeholders": {"distance": {"type": "String"}}},
+  "distanceFromYou": "Distance from you: {distance}",
+  "@distanceFromYou": {"placeholders": {"distance": {"type": "String"}}},
+  "distanceFromArea": "Distance from {area}: {distance}",
+  "@distanceFromArea": {
+    "placeholders": {
+      "area": {"type": "String"},
+      "distance": {"type": "String"}
+    }
+  },
+  "showDistance": "Show distance from me",
   "noResultsTitle": "Nothing found yet",
   "noResultsBody": "Try another word, category or area.",
   "errorTitle": "Something went wrong",
@@ -132,6 +144,10 @@
   "area": "Area",
   "landmark": "Landmark to help people find you (optional)",
   "streetAddress": "Street address (optional)",
+  "searchAddress": "Find address and place pin",
+  "locationSearchPrivacy": "Location search uses OpenStreetMap. For a home business, search a nearby public place—not your private home address—then adjust the pin.",
+  "locationSearchTooShort": "Enter at least 3 characters to search.",
+  "locationSearchNoResults": "No matching places found. Try a nearby landmark or place the pin on the map.",
   "homeBased": "I run this from home",
   "homeBasedHelp": "Customers see only an approximate location, never your address.",
   "pinTitle": "Map pin",
@@ -158,6 +174,20 @@
   "service": "Service",
   "available": "Available",
   "photos": "Photos",
+  "photoInvalid": "This photo format could not be read. Try a JPEG, PNG or WebP image.",
+  "photoReadFailed": "Could not read that photo. Please choose another one.",
+  "photoUploadFailed": "Could not upload the photo. Check your connection and try again.",
+  "businessSaveFailed": "Could not save your business details. Please try again.",
+  "submitFailed": "Could not send this business for review. Please try again.",
+  "serverError": "The server returned error {status}. Please try again; contact support if it continues.{reference}",
+  "@serverError": {
+    "placeholders": {
+      "status": {"type": "int"},
+      "reference": {"type": "String"}
+    }
+  },
+  "errorReference": "Reference ID: {id}",
+  "@errorReference": {"placeholders": {"id": {"type": "String"}}},
   "takePhoto": "Take a photo",
   "choosePhoto": "Choose from gallery",
   "addPhoto": "Add photo",

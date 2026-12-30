@@ -15,6 +15,7 @@ import 'business_form_screen.dart';
 import 'hours_editor.dart';
 import 'item_editor.dart';
 import 'my_businesses_screen.dart';
+import '../data/photo_encoder.dart';
 
 final _photoHeadersProvider = FutureProvider.autoDispose((ref) async {
   final tokens = await ref.watch(tokenStoreProvider).read();
@@ -36,36 +37,63 @@ class _ManageState extends ConsumerState<ManageBusinessScreen> {
 
   MerchantRepository get _repository => ref.read(merchantRepositoryProvider);
 
-  Future<void> _run(Future<void> Function() action, {String? done}) async {
+  Future<void> _run(
+    Future<void> Function() action, {
+    String? done,
+    String? failureMessage,
+  }) async {
     setState(() => _busy = true);
     try {
       await action();
       ref.invalidate(managedBusinessProvider(widget.id));
       if (done != null && mounted) context.showMessage(done);
     } on ApiError catch (error) {
-      if (mounted) context.showMessage(context.errorText(error));
+      if (mounted) {
+        final fallback =
+            error.code == 'INTERNAL_ERROR' || error.code == 'HTTP_ERROR'
+            ? failureMessage ?? context.errorText(error)
+            : context.errorText(error);
+        context.showMessage(
+          error.code == 'INVALID_IMAGE'
+              ? context.l10n.photoInvalid
+              : error.traceId == null ||
+                    error.code != 'INTERNAL_ERROR' && error.code != 'HTTP_ERROR'
+              ? fallback
+              : '$fallback\n${context.l10n.errorReference(error.traceId!)}',
+        );
+      }
+    } on Exception catch (error) {
+      debugPrint('Business action failed (${error.runtimeType}).');
+      if (mounted) {
+        context.showMessage(failureMessage ?? context.l10n.errorTitle);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _addPhoto(ImageSource source) async {
-    // Resized on the phone to save data.
-    final XFile? photo;
+    final uploadFailure = context.l10n.photoUploadFailed;
     try {
-      photo = await ImagePicker().pickImage(
+      final XFile? photo = await ImagePicker().pickImage(
         source: source,
         maxWidth: 1600,
         maxHeight: 1600,
         imageQuality: 80,
       );
-    } on Exception {
-      if (mounted) context.showMessage(context.l10n.cannotOpen);
+      if (photo == null) return;
+      final encoded = encodeBusinessPhoto(await photo.readAsBytes());
+      await _run(
+        () => _repository.addPhoto(widget.id, encoded, 'business.jpg'),
+        failureMessage: uploadFailure,
+      );
+    } on FormatException {
+      if (mounted) context.showMessage(context.l10n.photoInvalid);
+    } on Exception catch (error) {
+      debugPrint('Business photo selection failed (${error.runtimeType}).');
+      if (mounted) context.showMessage(context.l10n.photoReadFailed);
       return;
     }
-    if (photo == null) return;
-    final bytes = await photo.readAsBytes();
-    await _run(() => _repository.addPhoto(widget.id, bytes, photo!.name));
   }
 
   @override
@@ -273,7 +301,11 @@ class _ManageState extends ConsumerState<ManageBusinessScreen> {
         if (canSubmit && isOwner)
           FilledButton(
             onPressed: b.missing.isEmpty
-                ? () => _run(() => _repository.submit(b.id), done: s.submitted)
+                ? () => _run(
+                    () => _repository.submit(b.id),
+                    done: s.submitted,
+                    failureMessage: s.submitFailed,
+                  )
                 : null,
             child: Text(s.submitForReview),
           ),

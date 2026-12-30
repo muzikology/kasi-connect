@@ -12,6 +12,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/states.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../discovery/data/discovery_repository.dart';
+import '../../discovery/domain/models.dart';
 import '../../map/presentation/map_screen.dart';
 import '../data/merchant_repository.dart';
 
@@ -32,6 +33,10 @@ class _BusinessFormScreenState extends ConsumerState<BusinessFormScreen> {
   late final Map<String, dynamic> _values = _initialValues();
   var _step = 0;
   var _saving = false;
+  var _searchingLocation = false;
+  var _streetAddressRevision = 0;
+  List<LocationSearchResult> _locationMatches = const [];
+  String? _locationSearchError;
   String? _error;
 
   bool get _isNew => widget.existing == null;
@@ -84,7 +89,7 @@ class _BusinessFormScreenState extends ConsumerState<BusinessFormScreen> {
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: TextFormField(
-      key: Key(key),
+      key: Key(key == 'streetAddress' ? '$key-$_streetAddressRevision' : key),
       initialValue: _values[key] as String?,
       maxLength: maxLength,
       maxLines: maxLines,
@@ -115,6 +120,52 @@ class _BusinessFormScreenState extends ConsumerState<BusinessFormScreen> {
     setState(() {
       _set('latitude', position.latitude);
       _set('longitude', position.longitude);
+    });
+  }
+
+  Future<void> _searchLocation() async {
+    final query = (_values['streetAddress'] as String? ?? '').trim();
+    if (query.length < 3) {
+      setState(() {
+        _locationMatches = const [];
+        _locationSearchError = context.l10n.locationSearchTooShort;
+      });
+      return;
+    }
+
+    setState(() {
+      _searchingLocation = true;
+      _locationSearchError = null;
+      _locationMatches = const [];
+    });
+    try {
+      final matches = await ref
+          .read(discoveryRepositoryProvider)
+          .searchLocations(query);
+      if (!mounted) return;
+      setState(() {
+        _locationMatches = matches;
+        if (matches.isEmpty) {
+          _locationSearchError = context.l10n.locationSearchNoResults;
+        }
+      });
+    } on Exception catch (error) {
+      if (mounted) {
+        setState(() => _locationSearchError = context.errorText(error));
+      }
+    } finally {
+      if (mounted) setState(() => _searchingLocation = false);
+    }
+  }
+
+  void _selectLocation(LocationSearchResult result) {
+    setState(() {
+      _set('latitude', result.latitude);
+      _set('longitude', result.longitude);
+      _set('streetAddress', result.displayName);
+      _streetAddressRevision++;
+      _locationMatches = const [];
+      _locationSearchError = null;
     });
   }
 
@@ -169,7 +220,21 @@ class _BusinessFormScreenState extends ConsumerState<BusinessFormScreen> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = context.errorText(error);
+          final fallback =
+              error.code == 'INTERNAL_ERROR' || error.code == 'HTTP_ERROR'
+              ? context.l10n.businessSaveFailed
+              : context.errorText(error);
+          _error = error.traceId == null
+              ? fallback
+              : '$fallback\n${context.l10n.errorReference(error.traceId!)}';
+        });
+      }
+    } on Exception catch (error) {
+      debugPrint('Business save failed (${error.runtimeType}).');
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = context.l10n.businessSaveFailed;
         });
       }
     }
@@ -199,27 +264,45 @@ class _BusinessFormScreenState extends ConsumerState<BusinessFormScreen> {
           ),
         ],
         data: (all) => [
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final c in all.where((c) => c.parentId != null))
-                FilterChip(
-                  label: Text(c.name),
-                  selected: chosen.contains(c.id),
-                  onSelected: (selected) {
-                    if (selected && chosen.length >= 5) return;
-                    setState(
-                      () => _set(
-                        'categoryIds',
-                        selected
-                            ? [...chosen, c.id]
-                            : chosen.where((id) => id != c.id).toList(),
-                      ),
-                    );
-                  },
+          for (final parent in all.where(
+            (category) => category.parentId == null,
+          ))
+            if (all.any((category) => category.parentId == parent.id)) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 4),
+                child: Text(
+                  parent.name,
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final category in all.where(
+                    (category) => category.parentId == parent.id,
+                  ))
+                    FilterChip(
+                      label: Text(category.name),
+                      selected: chosen.contains(category.id),
+                      onSelected: (selected) {
+                        if (selected && chosen.length >= 5) return;
+                        setState(
+                          () => _set(
+                            'categoryIds',
+                            selected
+                                ? [...chosen, category.id]
+                                : chosen
+                                      .where((id) => id != category.id)
+                                      .toList(),
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
             ],
-          ),
         ],
       ),
       const SizedBox(height: 16),
@@ -254,6 +337,42 @@ class _BusinessFormScreenState extends ConsumerState<BusinessFormScreen> {
       const SizedBox(height: 12),
       _text('landmark', s.landmark, maxLength: 200),
       _text('streetAddress', s.streetAddress, maxLength: 200),
+      OutlinedButton.icon(
+        onPressed: _searchingLocation ? null : _searchLocation,
+        icon: _searchingLocation
+            ? const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.search),
+        label: Text(s.searchAddress),
+      ),
+      Text(
+        s.locationSearchPrivacy,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      if (_locationSearchError != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Notice(text: _locationSearchError!),
+        ),
+      if (_locationMatches.isNotEmpty)
+        Card(
+          child: Column(
+            children: [
+              for (final result in _locationMatches)
+                ListTile(
+                  leading: const Icon(Icons.place_outlined),
+                  title: Text(result.displayName),
+                  onTap: () => _selectLocation(result),
+                ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text('Search results © OpenStreetMap contributors'),
+              ),
+            ],
+          ),
+        ),
       _switch('homeBased', s.homeBased, help: s.homeBasedHelp),
       Text(s.pinTitle, style: Theme.of(context).textTheme.titleMedium),
       Text(pin == null ? s.pinHelp : s.pinSet),
@@ -263,7 +382,7 @@ class _BusinessFormScreenState extends ConsumerState<BusinessFormScreen> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
           child: FlutterMap(
-            key: ValueKey(area?.name),
+            key: ValueKey('${area?.name}-$latitude-$longitude'),
             options: MapOptions(
               initialCenter:
                   pin ??

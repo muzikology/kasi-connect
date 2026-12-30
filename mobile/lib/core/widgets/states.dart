@@ -9,7 +9,23 @@ extension L10nContext on BuildContext {
   String errorText(Object error) {
     final failure = ApiError.from(error);
     if (failure.isOffline) return l10n.offlineMessage;
-    return failure.message.isEmpty ? l10n.errorTitle : failure.message;
+    if (failure.code == 'HTTP_ERROR' && failure.statusCode != null) {
+      return l10n.serverError(
+        failure.statusCode!,
+        failure.traceId == null
+            ? ''
+            : ' (${l10n.errorReference(failure.traceId!)})',
+      );
+    }
+    if (failure.message.isNotEmpty) {
+      return failure.traceId == null
+          ? failure.message
+          : '${failure.message}\n${l10n.errorReference(failure.traceId!)}';
+    }
+    if (failure.traceId != null) {
+      return '${l10n.errorTitle}\n${l10n.errorReference(failure.traceId!)}';
+    }
+    return l10n.errorTitle;
   }
 
   void showMessage(String message) => ScaffoldMessenger.of(this)

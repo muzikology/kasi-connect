@@ -1,7 +1,12 @@
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/config/app_config.dart';
+import '../../../core/location/place.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/listing_photo.dart';
 import '../../../core/widgets/states.dart';
 import '../data/discovery_repository.dart';
@@ -60,9 +65,16 @@ class _Profile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final b = profile.summary;
+    final place = ref.watch(placeProvider);
     final heading = theme.textTheme.titleMedium?.copyWith(
       fontWeight: FontWeight.w800,
     );
+    final businessPoint = b.latitude == null || b.longitude == null
+        ? null
+        : LatLng(b.latitude!, b.longitude!);
+    final origin = place == null
+        ? null
+        : LatLng(place.latitude, place.longitude);
     Widget section(String title, List<Widget> children) => Padding(
       padding: const EdgeInsets.only(top: 24),
       child: Column(
@@ -116,6 +128,8 @@ class _Profile extends ConsumerWidget {
                       Uri.https('www.google.com', '/maps/dir/', {
                         'api': '1',
                         'destination': '${b.latitude},${b.longitude}',
+                        if (place != null)
+                          'origin': '${place.latitude},${place.longitude}',
                       }),
                     ),
                   ),
@@ -178,6 +192,124 @@ class _Profile extends ConsumerWidget {
                         Chip(label: Text(context.l10n.collection)),
                     ],
                   ),
+                  if (place == null)
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final found = await ref
+                            .read(placeProvider.notifier)
+                            .useDevice();
+                        if (!found && context.mounted) {
+                          context.showMessage(context.l10n.locationUnavailable);
+                        }
+                      },
+                      icon: const Icon(Icons.my_location),
+                      label: Text(context.l10n.showDistance),
+                    ),
+                  if (place != null && businessPoint != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      place.area == null
+                          ? context.l10n.distanceFromYou(
+                              distanceText(
+                                    context,
+                                    b.distanceMetres,
+                                    approximate: b.distanceApproximate,
+                                  ) ??
+                                  '',
+                            )
+                          : context.l10n.distanceFromArea(
+                              place.area!,
+                              distanceText(
+                                    context,
+                                    b.distanceMetres,
+                                    approximate: b.distanceApproximate,
+                                  ) ??
+                                  '',
+                            ),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (profile.homeBased)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4, bottom: 8),
+                        child: Text(
+                          context.l10n.approximateLocation,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    SizedBox(
+                      height: 210,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: FlutterMap(
+                          options: MapOptions(
+                            initialCenter: LatLng(
+                              (place.latitude + businessPoint.latitude) / 2,
+                              (place.longitude + businessPoint.longitude) / 2,
+                            ),
+                            initialZoom: (b.distanceMetres ?? 0) < 2000
+                                ? 13
+                                : (b.distanceMetres ?? 0) < 15000
+                                ? 11
+                                : (b.distanceMetres ?? 0) < 50000
+                                ? 8
+                                : (b.distanceMetres ?? 0) < 200000
+                                ? 6
+                                : (b.distanceMetres ?? 0) < 1000000
+                                ? 4
+                                : 3,
+                            interactionOptions: const InteractionOptions(
+                              flags:
+                                  InteractiveFlag.all & ~InteractiveFlag.rotate,
+                            ),
+                          ),
+                          children: [
+                            TileLayer(
+                              urlTemplate: AppConfig.mapTileUrl,
+                              userAgentPackageName: AppConfig.userAgentPackage,
+                            ),
+                            PolylineLayer(
+                              polylines: [
+                                Polyline(
+                                  points: [origin!, businessPoint],
+                                  color: theme.colorScheme.primary,
+                                  strokeWidth: 3,
+                                ),
+                              ],
+                            ),
+                            MarkerLayer(
+                              markers: [
+                                Marker(
+                                  point: origin,
+                                  width: 42,
+                                  height: 42,
+                                  child: const Icon(
+                                    Icons.person_pin_circle,
+                                    color: Color(0xFF2475D0),
+                                    size: 40,
+                                  ),
+                                ),
+                                Marker(
+                                  point: businessPoint,
+                                  width: 42,
+                                  height: 42,
+                                  child: const Icon(
+                                    Icons.location_on,
+                                    color: AppTheme.forestGreen,
+                                    size: 40,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SimpleAttributionLayer.singleLink(
+                              text: '© OpenStreetMap contributors',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   if (profile.description != null)
                     section(context.l10n.about, [Text(profile.description!)]),
                   section(context.l10n.productsAndServices, [

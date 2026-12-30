@@ -91,6 +91,14 @@ class DiscoveryRepository {
     ],
   );
 
+  Future<List<LocationSearchResult>> searchLocations(String query) async {
+    final data = await _api.post('/geocoding/search', {'query': query.trim()});
+    return [
+      for (final result in data as List)
+        LocationSearchResult.fromJson(result as Map<String, dynamic>),
+    ];
+  }
+
   Future<Fetched<ResultPage>> search(
     SearchFilters filters,
     Place? place, {

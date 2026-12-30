@@ -24,6 +24,17 @@ class Area {
   final double longitude;
 }
 
+class LocationSearchResult {
+  LocationSearchResult.fromJson(Map<String, dynamic> json)
+    : displayName = json['displayName'] as String,
+      latitude = (json['latitude'] as num).toDouble(),
+      longitude = (json['longitude'] as num).toDouble();
+
+  final String displayName;
+  final double latitude;
+  final double longitude;
+}
+
 class BusinessCardData {
   BusinessCardData.fromJson(Map<String, dynamic> json)
     : id = json['id'] as String,
@@ -38,7 +49,8 @@ class BusinessCardData {
       identityVerified = json['identityVerified'] as bool,
       photoId = json['photoId'] as String?,
       latitude = (json['latitude'] as num?)?.toDouble(),
-      longitude = (json['longitude'] as num?)?.toDouble();
+      longitude = (json['longitude'] as num?)?.toDouble(),
+      distanceApproximate = json['distanceApproximate'] as bool? ?? false;
 
   final String id;
   final String name;
@@ -53,6 +65,7 @@ class BusinessCardData {
   final String? photoId;
   final double? latitude;
   final double? longitude;
+  final bool distanceApproximate;
 }
 
 class CatalogueItem {

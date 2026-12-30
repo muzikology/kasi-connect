@@ -22,6 +22,7 @@ Saved 23 December 2026. iOS first; Android follows.
 - [ ] App name and icon
 - [ ] Database backups with a tested restore, and error tracking
 - [ ] Production map tile provider
+- [ ] Replace public Nominatim geocoding before usage grows; while piloting, keep one backend replica, enforce its rate limit/cache, and do not send private home addresses
 
 ## Android, later
 - [ ] Release signing key

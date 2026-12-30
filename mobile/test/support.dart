@@ -104,6 +104,16 @@ Map<String, Reply Function(RequestOptions)> browsingRoutes() => {
       },
     ],
   ),
+  'POST /geocoding/search': (_) => (
+    200,
+    [
+      {
+        'displayName': '12 Main Road, Soweto, Johannesburg',
+        'latitude': -26.25,
+        'longitude': 27.85,
+      },
+    ],
+  ),
   'GET /search/businesses': (_) =>
       (200, pageJson([cardJson('b1', 'Mama Joy Kitchen')])),
 };

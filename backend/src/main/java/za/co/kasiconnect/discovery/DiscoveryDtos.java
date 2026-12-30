@@ -12,7 +12,8 @@ public final class DiscoveryDtos {
 
     public record Card(UUID id, String name, String categories, String suburb, Double distanceMetres,
             boolean openNow, boolean offersDelivery, boolean offersCollection, boolean phoneVerified,
-            boolean identityVerified, UUID photoId, Double latitude, Double longitude) {
+            boolean identityVerified, UUID photoId, Double latitude, Double longitude,
+            boolean distanceApproximate) {
     }
 
     public record Item(UUID id, String type, String name, String description, BigDecimal price, String currency,

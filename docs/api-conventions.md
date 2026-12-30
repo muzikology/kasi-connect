@@ -12,6 +12,8 @@ The resource itself, with no envelope. Lists are paged:
 
 Query with `page` (from 0), `size` (default 20, maximum 50) and `sort`. Return `PageResponse.from(page, mapper::toDto)`, never a JPA entity or Spring `Page`. Endpoints must restrict which properties can be sorted on.
 
+Location lookup is an explicit `POST /geocoding/search` with a JSON `query` body (3–120 characters). It is proxied and cached server-side; do not put address searches in query strings or logs. The public Nominatim endpoint is pilot-only: comply with its identifying User-Agent, attribution, caching and one-request-per-second application limit, do not implement autocomplete, and do not send private/confidential home addresses. Keep one backend replica while using the public service and move to a provider with an appropriate service agreement as usage grows.
+
 ## Errors
 Problem Details (RFC 9457), `Content-Type: application/problem+json`:
 
@@ -38,7 +40,7 @@ Everything is denied unless explicitly permitted (`SecurityConfig`). Send `Autho
 
 | Paths under `/api/v1` | Who |
 |---|---|
-| `/auth/**`, `/categories`, `/areas`, `/legal`, `/search/**`, `GET /businesses/{id}`, `/photos/{id}`, `POST /businesses/{id}/reports` | Anyone |
+| `/auth/**`, `/categories`, `/areas`, `/legal`, `/search/**`, `GET /businesses/{id}`, `/photos/{id}`, `POST /geocoding/search`, `POST /businesses/{id}/reports` | Anyone |
 | `/me/**`, `/my/**` | Signed in |
 | `/agent/**` | Agents |
 | `/admin/**` | Admins who have passed the second factor |
