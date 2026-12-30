@@ -1,7 +1,7 @@
 name: kasiconnect
 description: "KasiConnect mobile app."
 publish_to: 'none'
-version: 0.1.0+2
+version: 0.1.0+3
 
 environment:
   sdk: ^3.14.4
