@@ -48,6 +48,8 @@ The API address defaults to `http://10.0.2.2:8081/api/v1` (the host machine, see
 
 Minimum OS versions: **Android 7.0 (API 24)** and **iOS 15.0**.
 
+For Android internal testing on Google Play, follow the [Android testing release guide](docs/android-testing.md).
+
 ## Sign in during development
 No SMS is sent. Codes are written to `backend/target/dev-sms-outbox.txt`:
 

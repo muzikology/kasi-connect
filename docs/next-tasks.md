@@ -1,6 +1,6 @@
 # Next tasks
 
-Saved 23 December 2026. iOS first; Android follows.
+Saved 30 December 2026. iOS first; Android testing release preparation is now documented.
 
 ## Planned
 - [ ] Confirm the latest CI run passed
@@ -24,9 +24,9 @@ Saved 23 December 2026. iOS first; Android follows.
 - [ ] Production map tile provider
 - [ ] Replace public Nominatim geocoding before usage grows; while piloting, keep one backend replica, enforce its rate limit/cache, and do not send private home addresses
 
-## Android, later
-- [ ] Release signing key
-- [ ] APK or Google Play internal testing through Codemagic
+## Android testing release
+- [ ] Follow [Android testing release setup](android-testing.md): Play Console app, upload key, Codemagic signing and internal testing track
+- [ ] Add tester accounts and share the Play testing opt-in link
 
 ## Before public launch
 - [ ] Independent security and privacy review

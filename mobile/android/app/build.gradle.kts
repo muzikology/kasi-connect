@@ -1,7 +1,48 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use(::load)
+    }
+}
+
+val codemagicSigningValues = listOf(
+    System.getenv("CM_KEYSTORE_PATH"),
+    System.getenv("CM_KEYSTORE_PASSWORD"),
+    System.getenv("CM_KEY_ALIAS"),
+    System.getenv("CM_KEY_PASSWORD"),
+)
+val hasCodemagicSigningValues = codemagicSigningValues.all { !it.isNullOrBlank() }
+if (codemagicSigningValues.any { !it.isNullOrBlank() } && !hasCodemagicSigningValues) {
+    throw GradleException("Android release signing is partially configured in Codemagic.")
+}
+
+val localSigningValues = listOf(
+    keystoreProperties.getProperty("storeFile"),
+    keystoreProperties.getProperty("storePassword"),
+    keystoreProperties.getProperty("keyAlias"),
+    keystoreProperties.getProperty("keyPassword"),
+)
+val hasLocalSigningValues = localSigningValues.all { !it.isNullOrBlank() }
+if (localSigningValues.any { !it.isNullOrBlank() } && !hasLocalSigningValues) {
+    throw GradleException("Android release signing is partially configured in key.properties.")
+}
+
+val releaseBuildRequested = gradle.startParameter.taskNames.any {
+    it.contains("release", ignoreCase = true)
+}
+if (releaseBuildRequested && !hasCodemagicSigningValues && !hasLocalSigningValues) {
+    throw GradleException(
+        "Android release builds require an upload keystore. Configure Codemagic Android signing " +
+            "or provide a local android/key.properties file."
+    )
 }
 
 android {
@@ -27,10 +68,25 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (hasCodemagicSigningValues) {
+                storeFile = file(codemagicSigningValues[0]!!)
+                storePassword = codemagicSigningValues[1]
+                keyAlias = codemagicSigningValues[2]
+                keyPassword = codemagicSigningValues[3]
+            } else if (hasLocalSigningValues) {
+                storeFile = rootProject.file(localSigningValues[0]!!)
+                storePassword = localSigningValues[1]
+                keyAlias = localSigningValues[2]
+                keyPassword = localSigningValues[3]
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Debug keys only; a release signing config is required before publishing.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
