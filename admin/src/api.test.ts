@@ -20,6 +20,7 @@ test('renews an expired token once and repeats the request', async () => {
   vi.stubGlobal('fetch', fetch);
 
   await expect(api('/admin/reports')).resolves.toEqual({ ok: true });
+  expect(fetch.mock.calls[0][0]).toBe('/api/v1/admin/reports');
   expect(fetch).toHaveBeenCalledTimes(3);
 });
 

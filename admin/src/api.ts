@@ -2,6 +2,18 @@
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
 
+declare global {
+  interface Window {
+    __KASICONNECT_CONFIG__?: { apiBaseUrl?: string };
+  }
+}
+
+const apiBaseUrl = (
+  (typeof window !== 'undefined' && window.__KASICONNECT_CONFIG__?.apiBaseUrl) ||
+  import.meta.env.VITE_API_BASE_URL ||
+  '/api/v1'
+).replace(/\/+$/, '');
+
 export interface Tokens {
   accessToken: string;
   refreshToken: string;
@@ -65,7 +77,7 @@ async function send(path: string, method: string, body?: unknown): Promise<Respo
   const headers: Record<string, string> = {};
   if (accessToken && !path.startsWith('/auth/')) headers.Authorization = `Bearer ${accessToken}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  return fetch(`/api/v1${path}`, {
+  return fetch(`${apiBaseUrl}${path}`, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
