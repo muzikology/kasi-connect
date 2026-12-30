@@ -1,3 +1,5 @@
+import '../../reviews/domain/review.dart';
+
 class Category {
   Category.fromJson(Map<String, dynamic> json)
     : id = json['id'] as String,
@@ -50,7 +52,9 @@ class BusinessCardData {
       photoId = json['photoId'] as String?,
       latitude = (json['latitude'] as num?)?.toDouble(),
       longitude = (json['longitude'] as num?)?.toDouble(),
-      distanceApproximate = json['distanceApproximate'] as bool? ?? false;
+      distanceApproximate = json['distanceApproximate'] as bool? ?? false,
+      activePromotionTitle = json['activePromotionTitle'] as String?,
+      activePromotionCount = json['activePromotionCount'] as int? ?? 0;
 
   final String id;
   final String name;
@@ -66,6 +70,31 @@ class BusinessCardData {
   final double? latitude;
   final double? longitude;
   final bool distanceApproximate;
+  final String? activePromotionTitle;
+  final int activePromotionCount;
+}
+
+class BusinessPromotion {
+  BusinessPromotion.fromJson(Map<String, dynamic> json)
+    : id = json['id'] as String,
+      businessId = json['businessId'] as String,
+      title = json['title'] as String,
+      description = json['description'] as String?,
+      startsAt = DateTime.parse(json['startsAt'] as String),
+      endsAt = DateTime.parse(json['endsAt'] as String),
+      endedAt = json['endedAt'] == null
+          ? null
+          : DateTime.parse(json['endedAt'] as String),
+      active = json['active'] as bool;
+
+  final String id;
+  final String businessId;
+  final String title;
+  final String? description;
+  final DateTime startsAt;
+  final DateTime endsAt;
+  final DateTime? endedAt;
+  final bool active;
 }
 
 class CatalogueItem {
@@ -123,7 +152,14 @@ class BusinessProfile {
         for (final h in json['hours'] as List)
           OpeningPeriod.fromJson(h as Map<String, dynamic>),
       ],
-      photoIds = (json['photoIds'] as List).cast<String>();
+      photoIds = (json['photoIds'] as List).cast<String>(),
+      reviews = BusinessReviewSummary.fromJson(
+        json['reviews'] as Map<String, dynamic>? ?? const {},
+      ),
+      promotions = [
+        for (final p in json['promotions'] as List? ?? const [])
+          BusinessPromotion.fromJson(p as Map<String, dynamic>),
+      ];
 
   final BusinessCardData summary;
   final String? description;
@@ -134,4 +170,6 @@ class BusinessProfile {
   final List<CatalogueItem> items;
   final List<OpeningPeriod> hours;
   final List<String> photoIds;
+  final BusinessReviewSummary reviews;
+  final List<BusinessPromotion> promotions;
 }

@@ -16,6 +16,8 @@ import 'hours_editor.dart';
 import 'item_editor.dart';
 import 'my_businesses_screen.dart';
 import '../data/photo_encoder.dart';
+import 'promotion_management.dart';
+import 'merchant_analytics_section.dart';
 
 final _photoHeadersProvider = FutureProvider.autoDispose((ref) async {
   final tokens = await ref.watch(tokenStoreProvider).read();
@@ -287,6 +289,11 @@ class _ManageState extends ConsumerState<ManageBusinessScreen> {
           },
           icon: const Icon(Icons.schedule),
           label: Text(s.editHours),
+        ),
+        MerchantAnalyticsSection(businessId: b.id),
+        PromotionManagement(
+          businessId: b.id,
+          published: b.status == 'PUBLISHED',
         ),
         const SizedBox(height: 16),
         if (canSubmit && b.missing.isNotEmpty)

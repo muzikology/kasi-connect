@@ -1,12 +1,20 @@
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { setTokens } from './api';
+import Audit from './Audit';
 import Listings from './Listings';
 import Login from './Login';
 import { Agents, Reports } from './Moderation';
+import Reviews from './Reviews';
 import './styles.css';
 
-const tabs = { listings: 'Listings', reports: 'Reports', agents: 'Agents' };
+const tabs = {
+  listings: 'Listings',
+  reports: 'Reports',
+  reviews: 'Reviews',
+  agents: 'Agents',
+  audit: 'Audit',
+};
 
 function App() {
   const [signedIn, setSignedIn] = useState(false);
@@ -36,7 +44,9 @@ function App() {
       </header>
       {tab === 'listings' && <Listings />}
       {tab === 'reports' && <Reports />}
+      {tab === 'reviews' && <Reviews />}
       {tab === 'agents' && <Agents />}
+      {tab === 'audit' && <Audit />}
     </main>
   );
 }

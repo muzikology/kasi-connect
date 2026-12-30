@@ -1,14 +1,18 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/location/place.dart';
+import '../../../core/network/api_error.dart';
+import '../../../core/storage/token_store.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/listing_photo.dart';
 import '../../../core/widgets/states.dart';
+import '../../favourites/data/favourites_repository.dart';
 import '../data/discovery_repository.dart';
 import '../domain/models.dart';
 import 'business_card.dart';
@@ -49,6 +53,42 @@ class _Profile extends ConsumerWidget {
   final BusinessProfile profile;
   final bool stale;
 
+  Future<void> _toggleFavourite(
+    BuildContext context,
+    WidgetRef ref,
+    String businessId,
+    bool saved,
+  ) async {
+    final tokens = await ref.read(tokenStoreProvider).read();
+    if (tokens == null) {
+      final signIn = Uri(
+        path: '/sign-in',
+        queryParameters: {'next': '/business/$businessId'},
+      );
+      if (context.mounted) context.push(signIn.toString());
+      return;
+    }
+    try {
+      final repository = ref.read(favouritesRepositoryProvider);
+      if (saved) {
+        await repository.remove(businessId);
+      } else {
+        await repository.save(businessId);
+      }
+      ref.invalidate(favouriteStatusProvider(businessId));
+      ref.invalidate(favouritesProvider);
+      if (context.mounted) {
+        context.showMessage(
+          saved
+              ? context.l10n.businessRemovedFromFavourites
+              : context.l10n.businessAddedToFavourites,
+        );
+      }
+    } on ApiError catch (error) {
+      if (context.mounted) context.showMessage(context.errorText(error));
+    }
+  }
+
   Future<void> _open(BuildContext context, Uri uri) async {
     var opened = false;
     try {
@@ -65,6 +105,7 @@ class _Profile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final b = profile.summary;
+    final favourite = ref.watch(favouriteStatusProvider(b.id));
     final place = ref.watch(placeProvider);
     final heading = theme.textTheme.titleMedium?.copyWith(
       fontWeight: FontWeight.w800,
@@ -88,7 +129,32 @@ class _Profile extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: favourite.when(
+              data: (saved) => saved
+                  ? context.l10n.removeFavourite
+                  : context.l10n.saveBusiness,
+              loading: () => context.l10n.saveBusiness,
+              error: (_, _) => context.l10n.saveBusiness,
+            ),
+            onPressed: favourite.isLoading
+                ? null
+                : favourite.hasError
+                ? () => ref.invalidate(favouriteStatusProvider(b.id))
+                : () => _toggleFavourite(
+                    context,
+                    ref,
+                    b.id,
+                    favourite.value ?? false,
+                  ),
+            icon: Icon(
+              favourite.value == true ? Icons.favorite : Icons.favorite_border,
+            ),
+          ),
+        ],
+      ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -312,6 +378,58 @@ class _Profile extends ConsumerWidget {
                   ],
                   if (profile.description != null)
                     section(context.l10n.about, [Text(profile.description!)]),
+                  if (profile.promotions.isNotEmpty)
+                    section(context.l10n.businessPromotions, [
+                      for (final promotion in profile.promotions)
+                        Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.local_offer_outlined),
+                            title: Text(promotion.title),
+                            subtitle: promotion.description == null
+                                ? null
+                                : Text(promotion.description!),
+                            trailing: Text(
+                              context.l10n.promotionEndsOn(
+                                MaterialLocalizations.of(
+                                  context,
+                                ).formatMediumDate(promotion.endsAt.toLocal()),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ]),
+                  section(context.l10n.businessReviews, [
+                    if (profile.reviews.reviewCount == 0)
+                      Text(context.l10n.noBusinessReviews)
+                    else ...[
+                      Text(
+                        context.l10n.reviewAverage(
+                          profile.reviews.averageRating!.toStringAsFixed(1),
+                          profile.reviews.reviewCount,
+                        ),
+                        style: heading,
+                      ),
+                      const SizedBox(height: 8),
+                      for (final review in profile.reviews.reviews)
+                        Card(
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              child: Text('${review.rating}★'),
+                            ),
+                            title: Text('${review.rating} / 5'),
+                            subtitle: review.comment == null
+                                ? null
+                                : Text(review.comment!),
+                            trailing: Text(
+                              review.createdAt.toLocal().toString().substring(
+                                0,
+                                10,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ]),
                   section(context.l10n.productsAndServices, [
                     for (final item in profile.items)
                       Padding(
@@ -336,6 +454,31 @@ class _Profile extends ConsumerWidget {
                         ),
                       ),
                   ]),
+                  if ((b.offersDelivery || b.offersCollection) &&
+                      profile.items.any(
+                        (item) => item.available && item.price != null,
+                      )) ...[
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () =>
+                            context.push('/business/${b.id}/order'),
+                        icon: const Icon(Icons.shopping_bag_outlined),
+                        label: Text(context.l10n.requestOrder),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          context.push('/business/${b.id}/enquiry'),
+                      icon: const Icon(Icons.mail_outline),
+                      label: Text(context.l10n.sendEnquiry),
+                    ),
+                  ),
                   section(context.l10n.openingHours, [
                     if (profile.hours.isEmpty) Text(context.l10n.hoursNotGiven),
                     if (profile.hours.isNotEmpty)

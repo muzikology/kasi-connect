@@ -30,10 +30,18 @@ class HomeScreen extends ConsumerWidget {
     context.go('/explore');
   }
 
+  void _search(BuildContext context, WidgetRef ref, String query) {
+    ref
+        .read(filtersProvider.notifier)
+        .apply(SearchFilters(query: query.trim()));
+    context.go('/explore');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final feed = ref.watch(homeFeedProvider);
-    final categories = ref.watch(categoriesProvider).value ?? const [];
+    final categoriesState = ref.watch(categoriesProvider);
+    final categories = categoriesState.value ?? const [];
     final place = ref.watch(placeProvider);
     final theme = Theme.of(context);
 
@@ -49,7 +57,7 @@ class HomeScreen extends ConsumerWidget {
             _Hero(
               placeLabel: placeLabel(context, place),
               onPlace: () => showPlacePicker(context),
-              onSearch: () => _explore(context, ref),
+              onSearch: (query) => _search(context, ref, query),
             ),
             Narrow(
               child: Padding(
@@ -57,24 +65,52 @@ class HomeScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (categories.isNotEmpty)
-                      SizedBox(
-                        height: 104,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          children: [
-                            for (final c in categories.where(
-                              (c) => c.parentId == null,
-                            ))
-                              _CategoryTile(
-                                icon: _categoryIcons[c.slug] ?? Icons.store,
-                                label: c.name,
-                                onTap: () =>
-                                    _explore(context, ref, categoryId: c.id),
-                              ),
-                          ],
+                    if (categories.isNotEmpty ||
+                        categoriesState.isLoading ||
+                        categoriesState.hasError) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          context.l10n.browseCategories,
+                          style: theme.textTheme.titleMedium,
                         ),
                       ),
+                      if (categoriesState.hasError)
+                        ErrorState(
+                          error: categoriesState.error!,
+                          onRetry: () => ref.invalidate(categoriesProvider),
+                        )
+                      else
+                        SizedBox(
+                          height: 104,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            children: categoriesState.isLoading
+                                ? const [
+                                    _CategoryTileSkeleton(),
+                                    _CategoryTileSkeleton(),
+                                    _CategoryTileSkeleton(),
+                                    _CategoryTileSkeleton(),
+                                  ]
+                                : [
+                                    for (final c in categories.where(
+                                      (c) => c.parentId == null,
+                                    ))
+                                      _CategoryTile(
+                                        icon:
+                                            _categoryIcons[c.slug] ??
+                                            Icons.store,
+                                        label: c.name,
+                                        onTap: () => _explore(
+                                          context,
+                                          ref,
+                                          categoryId: c.id,
+                                        ),
+                                      ),
+                                  ],
+                          ),
+                        ),
+                    ],
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(
@@ -97,7 +133,16 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                     ...feed.when(
-                      loading: () => const [Loading()],
+                      loading: () => const [
+                        Padding(
+                          padding: EdgeInsets.only(bottom: 16),
+                          child: BusinessCardSkeleton(),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.only(bottom: 16),
+                          child: BusinessCardSkeleton(),
+                        ),
+                      ],
                       error: (error, _) => [
                         ErrorState(
                           error: error,
@@ -170,7 +215,7 @@ class _Hero extends StatelessWidget {
 
   final String placeLabel;
   final VoidCallback onPlace;
-  final VoidCallback onSearch;
+  final ValueChanged<String> onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -243,24 +288,33 @@ class _Hero extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               context.l10n.heroSubtitle,
-              style: const TextStyle(color: Color(0xFFD8E8DD), fontSize: 15),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: const Color(0xFFE0ECE4), fontSize: 14),
             ),
             const SizedBox(height: 18),
             Material(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: onSearch,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.search, color: AppTheme.forestGreen),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(context.l10n.searchHint)),
-                    ],
+              child: TextField(
+                key: const Key('home-search'),
+                textInputAction: TextInputAction.search,
+                onSubmitted: onSearch,
+                decoration: InputDecoration(
+                  hintText: context.l10n.searchHint,
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    color: AppTheme.forestGreen,
                   ),
+                  suffixIcon: IconButton(
+                    tooltip: context.l10n.searchAction,
+                    onPressed: () => onSearch(''),
+                    icon: const Icon(
+                      Icons.arrow_forward,
+                      color: AppTheme.forestGreen,
+                    ),
+                  ),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 16),
                 ),
               ),
             ),
@@ -308,4 +362,31 @@ class _CategoryTile extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _CategoryTileSkeleton extends StatelessWidget {
+  const _CategoryTileSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = Theme.of(context).colorScheme.surfaceContainerHighest;
+    return SizedBox(
+      width: 88,
+      child: Column(
+        children: [
+          const SizedBox(height: 4),
+          CircleAvatar(radius: 27, backgroundColor: placeholder),
+          const SizedBox(height: 10),
+          Container(
+            width: 56,
+            height: 10,
+            decoration: BoxDecoration(
+              color: placeholder,
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

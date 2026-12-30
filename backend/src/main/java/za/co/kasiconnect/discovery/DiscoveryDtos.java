@@ -5,6 +5,9 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
+import za.co.kasiconnect.reviews.ReviewDtos.ReviewStats;
+import za.co.kasiconnect.promotions.PromotionDtos.PromotionView;
+
 public final class DiscoveryDtos {
 
     private DiscoveryDtos() {
@@ -13,7 +16,7 @@ public final class DiscoveryDtos {
     public record Card(UUID id, String name, String categories, String suburb, Double distanceMetres,
             boolean openNow, boolean offersDelivery, boolean offersCollection, boolean phoneVerified,
             boolean identityVerified, UUID photoId, Double latitude, Double longitude,
-            boolean distanceApproximate) {
+            boolean distanceApproximate, String activePromotionTitle, int activePromotionCount) {
     }
 
     public record Item(UUID id, String type, String name, String description, BigDecimal price, String currency,
@@ -25,7 +28,8 @@ public final class DiscoveryDtos {
 
     /** Built from public fields only: there is deliberately no street address or exact position here. */
     public record Profile(Card summary, String description, String phone, String whatsapp, String landmark,
-            boolean homeBased, List<Item> items, List<Hours> hours, List<UUID> photoIds) {
+            boolean homeBased, List<Item> items, List<Hours> hours, List<UUID> photoIds, ReviewStats reviews,
+            List<PromotionView> promotions) {
     }
 
     public record Criteria(String query, UUID categoryId, Double latitude, Double longitude, Double radiusKm,

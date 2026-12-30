@@ -67,11 +67,57 @@ public class AccountService {
                 .query((rs, row) -> new AccountController.ReportMade(rs.getString("reason"), rs.getString("details"),
                         rs.getTimestamp("created_at").toInstant()))
                 .list();
+        var notifications = jdbc.sql("""
+                SELECT id, notification_type, order_id, enquiry_id, recipient_role, created_at, read_at
+                FROM notifications WHERE user_id = ? ORDER BY created_at, id
+                """)
+                .param(id)
+                .query((rs, row) -> {
+                    var readAt = rs.getTimestamp("read_at");
+                    return new AccountController.NotificationMade(
+                            rs.getObject("id", UUID.class),
+                            rs.getString("notification_type"),
+                            rs.getObject("order_id", UUID.class),
+                            rs.getObject("enquiry_id", UUID.class),
+                            rs.getString("recipient_role"),
+                            rs.getTimestamp("created_at").toInstant(),
+                            readAt == null ? null : readAt.toInstant());
+                })
+                .list();
+        var enquiries = jdbc.sql("""
+                SELECT id, business_id, business_name, message, status, created_at, handled_at
+                FROM enquiries WHERE customer_id = ? ORDER BY created_at, id
+                """)
+                .param(id)
+                .query((rs, row) -> {
+                    var handledAt = rs.getTimestamp("handled_at");
+                    return new AccountController.EnquiryMade(
+                            rs.getObject("id", UUID.class),
+                            rs.getObject("business_id", UUID.class),
+                            rs.getString("business_name"),
+                            rs.getString("message"),
+                            rs.getString("status"),
+                            rs.getTimestamp("created_at").toInstant(),
+                            handledAt == null ? null : handledAt.toInstant());
+                })
+                .list();
+        var favourites = jdbc.sql("""
+                SELECT business_id, created_at FROM favourites
+                WHERE user_id = ? ORDER BY created_at, business_id
+                """)
+                .param(id)
+                .query((rs, row) -> new AccountController.FavoriteMade(
+                        rs.getObject("business_id", UUID.class),
+                        rs.getTimestamp("created_at").toInstant()))
+                .list();
         return new AccountController.Export(view(user), user.getCreatedAt(), consents.history(id),
                 businesses.findByOwnerIdOrOwnerPhone(id, user.getPhone()).stream()
                         .map(BusinessMapper::toManaged)
                         .toList(),
-                reports);
+                reports,
+                notifications,
+                favourites,
+                enquiries);
     }
 
     public void delete(UUID id) {

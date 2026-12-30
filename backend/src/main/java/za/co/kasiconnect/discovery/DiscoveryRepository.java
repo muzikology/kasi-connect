@@ -14,6 +14,9 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import za.co.kasiconnect.reviews.ReviewRepository;
+import za.co.kasiconnect.promotions.PromotionRepository;
+
 /** Public reads. Every query is limited to published listings and public columns. */
 @Repository
 public class DiscoveryRepository {
@@ -43,9 +46,13 @@ public class DiscoveryRepository {
             WHERE b.status = 'PUBLISHED'""";
 
     private final JdbcClient jdbc;
+    private final ReviewRepository reviews;
+    private final PromotionRepository promotions;
 
-    public DiscoveryRepository(JdbcClient jdbc) {
+    public DiscoveryRepository(JdbcClient jdbc, ReviewRepository reviews, PromotionRepository promotions) {
         this.jdbc = jdbc;
+        this.reviews = reviews;
+        this.promotions = promotions;
     }
 
     public record SearchResult(List<DiscoveryDtos.Card> cards, long total) {
@@ -110,6 +117,20 @@ public class DiscoveryRepository {
         return new SearchResult(cards, total);
     }
 
+    public List<DiscoveryDtos.Card> favourites(UUID userId, LocalDateTime now) {
+        Map<String, Object> params = new HashMap<>(clock(now));
+        params.put("userId", userId);
+        return jdbc.sql(select(false) + FROM + """
+                 AND EXISTS (SELECT 1 FROM favourites f WHERE f.business_id = b.id AND f.user_id = :userId)
+                 ORDER BY (SELECT f.created_at FROM favourites f
+                           WHERE f.business_id = b.id AND f.user_id = :userId) DESC, b.id
+                 LIMIT 100
+                """)
+                .params(params)
+                .query((rs, row) -> card(rs))
+                .list();
+    }
+
     public Optional<DiscoveryDtos.Profile> profile(UUID id, Double latitude, Double longitude, LocalDateTime now) {
         Map<String, Object> params = new HashMap<>(clock(now));
         params.put("id", id);
@@ -125,7 +146,8 @@ public class DiscoveryRepository {
                 .params(params)
                 .query((rs, row) -> new DiscoveryDtos.Profile(card(rs), rs.getString("description"),
                         rs.getString("phone"), rs.getString("whatsapp"), rs.getString("public_landmark"),
-                        rs.getBoolean("home_based"), items(id), hours(id), photoIds(id)))
+                        rs.getBoolean("home_based"), items(id), hours(id), photoIds(id), reviews.publicStats(id),
+                        promotions.activeForBusiness(id)))
                 .optional();
     }
 
@@ -170,6 +192,12 @@ public class DiscoveryRepository {
                          WHERE bc.business_id = b.id AND NOT bc.pending) AS category_names,
                        (SELECT p.id FROM business_photos p WHERE p.business_id = b.id AND NOT p.pending
                          ORDER BY p.created_at LIMIT 1) AS photo_id,
+                       (SELECT p.title FROM promotions p WHERE p.business_id = b.id
+                         AND p.ended_at IS NULL AND p.starts_at <= now() AND p.ends_at > now()
+                         ORDER BY p.ends_at, p.id LIMIT 1) AS active_promotion_title,
+                       (SELECT count(*)::int FROM promotions p WHERE p.business_id = b.id
+                         AND p.ended_at IS NULL AND p.starts_at <= now() AND p.ends_at > now())
+                         AS active_promotion_count,
                 """.formatted(distanceApproximate);
         return selection + OPEN_NOW + " AS open_now, " + distance + " AS distance ";
     }
@@ -186,6 +214,7 @@ public class DiscoveryRepository {
                 rs.getBoolean("open_now"), rs.getBoolean("offers_delivery"), rs.getBoolean("offers_collection"),
                 rs.getBoolean("phone_verified"), rs.getBoolean("identity_verified"),
                 rs.getObject("photo_id", UUID.class), rs.getObject("public_latitude", Double.class),
-                rs.getObject("public_longitude", Double.class), rs.getBoolean("distance_approximate"));
+                rs.getObject("public_longitude", Double.class), rs.getBoolean("distance_approximate"),
+                rs.getString("active_promotion_title"), rs.getInt("active_promotion_count"));
     }
 }

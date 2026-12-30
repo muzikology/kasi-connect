@@ -93,6 +93,10 @@ nav {
 .error {
   color: #a11;
 }
+.muted {
+  color: #666;
+  font-size: 0.9em;
+}
 dt {
   font-weight: 600;
 }
@@ -112,4 +116,24 @@ dd {
   height: 140px;
   object-fit: cover;
   border-radius: 10px;
+}
+.table-scroll {
+  overflow-x: auto;
+  background: #fff;
+  border-radius: 12px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+th,
+td {
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+  vertical-align: top;
+}
+td code {
+  margin: 4px 0 0;
+  font-size: 0.8em;
 }

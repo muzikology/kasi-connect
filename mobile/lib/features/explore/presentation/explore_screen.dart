@@ -179,7 +179,19 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             Expanded(
               child: results.when(
                 skipLoadingOnReload: false,
-                loading: () => const Loading(),
+                loading: () => ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: const [
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 16),
+                      child: BusinessCardSkeleton(),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 16),
+                      child: BusinessCardSkeleton(),
+                    ),
+                  ],
+                ),
                 error: (error, _) => ErrorState(
                   error: error,
                   onRetry: () => ref.invalidate(resultsProvider),

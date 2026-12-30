@@ -19,8 +19,8 @@ import za.co.kasiconnect.common.error.ApiException;
 public class ConsentService {
 
     /** Change whenever the legal text changes; users are then asked to accept again. */
-    public static final String TERMS_VERSION = "2026-12-draft";
-    public static final String PRIVACY_VERSION = "2026-12-draft";
+    public static final String TERMS_VERSION = "2026-12-reviews";
+    public static final String PRIVACY_VERSION = "2026-12-reviews";
 
     public record Legal(String termsVersion, String terms, String privacyVersion, String privacy) {
     }

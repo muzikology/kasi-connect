@@ -1,11 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppTheme {
-  static const forestGreen = Color(0xFF12664D);
-  static const deepGreen = Color(0xFF073B2D);
-  static const warmWhite = Color(0xFFF8F7F1);
-  static const amber = Color(0xFFFFC447);
-  static const ink = Color(0xFF17241E);
+  static const forestGreen = Color(0xFF155B3D);
+  static const deepGreen = Color(0xFF10442F);
+  static const warmWhite = Color(0xFFFAF8F0);
+  static const amber = Color(0xFFF5B400);
+  static const ink = Color(0xFF20251F);
+  static const secondaryText = Color(0xFF626A62);
+  static const border = Color(0xFFEAE8DF);
+  static const success = Color(0xFF238653);
+  static const error = Color(0xFFC7473D);
 
   static ThemeData light() {
     final colors = ColorScheme.fromSeed(seedColor: forestGreen).copyWith(
@@ -19,17 +23,44 @@ abstract final class AppTheme {
       onTertiary: Colors.white,
       surface: warmWhite,
       onSurface: ink,
+      error: error,
+    );
+    final text = Typography.material2021().black.apply(
+      bodyColor: ink,
+      displayColor: ink,
     );
     final rounded = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
     );
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: colors.outlineVariant),
+      borderSide: const BorderSide(color: AppTheme.border),
     );
 
     return ThemeData(
       colorScheme: colors,
+      textTheme: text.copyWith(
+        headlineSmall: text.headlineSmall?.copyWith(
+          fontSize: 28,
+          height: 1.15,
+          fontWeight: FontWeight.w800,
+        ),
+        titleLarge: text.titleLarge?.copyWith(
+          fontSize: 20,
+          height: 1.25,
+          fontWeight: FontWeight.w700,
+        ),
+        titleMedium: text.titleMedium?.copyWith(
+          fontSize: 16,
+          height: 1.3,
+          fontWeight: FontWeight.w700,
+        ),
+        bodyMedium: text.bodyMedium?.copyWith(
+          fontSize: 14,
+          height: 1.4,
+          color: secondaryText,
+        ),
+      ),
       scaffoldBackgroundColor: warmWhite,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       appBarTheme: const AppBarTheme(
@@ -43,8 +74,8 @@ abstract final class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: Colors.white,
-        elevation: 2,
-        shadowColor: const Color(0x331A4535),
+        elevation: 1,
+        shadowColor: const Color(0x2210442F),
         clipBehavior: Clip.antiAlias,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -74,7 +105,7 @@ abstract final class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            color: selected ? forestGreen : const Color(0xFF5C6861),
+            color: selected ? forestGreen : secondaryText,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           );
         }),

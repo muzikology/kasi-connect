@@ -126,6 +126,95 @@ class ListingFlowTest extends ApiTestSupport {
     }
 
     @Test
+    void usersCanSaveOnlyPublishedBusinessesAndManageTheirOwnFavourites() throws Exception {
+        Session moderator = admin();
+        Session owner = signIn(newPhone());
+        String liveBusiness = published(owner, moderator, "Saved Kitchen", "Kota", false);
+        String draftBusiness = create(owner, "Draft Kitchen", false);
+        Session customer = signIn(newPhone());
+        Session otherCustomer = signIn(newPhone());
+
+        call(HttpMethod.PUT, "/my/favourites/" + liveBusiness, customer, null)
+                .andExpect(status().isNoContent());
+        call(HttpMethod.PUT, "/my/favourites/" + liveBusiness, customer, null)
+                .andExpect(status().isNoContent());
+        JsonNode favourites = body(call(HttpMethod.GET, "/my/favourites", customer, null));
+        assertThat(favourites.size()).isEqualTo(1);
+        assertThat(favourites.get(0).path("name").asString()).isEqualTo("Saved Kitchen");
+        assertThat(body(call(HttpMethod.GET, "/my/favourites/" + liveBusiness, customer, null)).asBoolean())
+                .isTrue();
+        assertThat(body(call(HttpMethod.GET, "/my/favourites", otherCustomer, null)).size()).isZero();
+        assertThat(body(call(HttpMethod.GET, "/my/favourites/" + liveBusiness, otherCustomer, null)).asBoolean())
+                .isFalse();
+        call(HttpMethod.DELETE, "/my/favourites/" + liveBusiness, otherCustomer, null)
+                .andExpect(status().isNoContent());
+        assertThat(body(call(HttpMethod.GET, "/my/favourites/" + liveBusiness, customer, null)).asBoolean())
+                .isTrue();
+
+        JsonNode export = body(call(HttpMethod.GET, "/me/export", customer, null));
+        assertThat(export.path("favourites").size()).isEqualTo(1);
+        assertThat(export.path("favourites").get(0).path("businessId").asString()).isEqualTo(liveBusiness);
+
+        call(HttpMethod.PUT, "/my/favourites/" + draftBusiness, customer, null)
+                .andExpect(status().isNotFound());
+        assertThat(body(call(HttpMethod.GET, "/my/favourites/" + draftBusiness, customer, null)).asBoolean())
+                .isFalse();
+
+        call(HttpMethod.DELETE, "/my/favourites/" + liveBusiness, customer, null)
+                .andExpect(status().isNoContent());
+        call(HttpMethod.DELETE, "/my/favourites/" + liveBusiness, customer, null)
+                .andExpect(status().isNoContent());
+        assertThat(body(call(HttpMethod.GET, "/my/favourites", customer, null)).size()).isZero();
+        assertThat(body(call(HttpMethod.GET, "/my/favourites/" + liveBusiness, customer, null)).asBoolean())
+                .isFalse();
+    }
+
+    @Test
+    void customerEnquiriesReachTheBusinessAndCanBeHandledSafely() throws Exception {
+        Session moderator = admin();
+        Session owner = signIn(newPhone());
+        String businessId = published(owner, moderator, "Enquiry Kitchen", "Kota", false);
+        Session customer = signIn(newPhone());
+        Session otherCustomer = signIn(newPhone());
+
+        JsonNode created = body(call(HttpMethod.POST, "/my/enquiries", customer,
+                Map.of("businessId", businessId, "message", "Do you have vegetarian options?"))
+                .andExpect(status().isCreated()));
+        String enquiryId = created.path("id").asString();
+        assertThat(created.path("status").asString()).isEqualTo("OPEN");
+        assertThat(created.path("customerPhone").isNull()).isTrue();
+
+        JsonNode merchantEnquiries = body(call(HttpMethod.GET, "/my/business-enquiries", owner, null));
+        assertThat(merchantEnquiries.size()).isEqualTo(1);
+        assertThat(merchantEnquiries.get(0).path("message").asString())
+                .isEqualTo("Do you have vegetarian options?");
+        assertThat(merchantEnquiries.get(0).path("customerPhone").asString()).isEqualTo(customer.phone());
+        call(HttpMethod.GET, "/my/business-enquiries/" + enquiryId, otherCustomer, null)
+                .andExpect(status().isNotFound());
+        call(HttpMethod.GET, "/my/enquiries/" + enquiryId, otherCustomer, null)
+                .andExpect(status().isNotFound());
+
+        JsonNode merchantInbox = body(call(HttpMethod.GET, "/my/notifications", owner, null));
+        assertThat(merchantInbox.path("notifications").get(0).path("type").asString())
+                .isEqualTo("ENQUIRY_SUBMITTED");
+        assertThat(merchantInbox.path("notifications").get(0).path("enquiryId").asString())
+                .isEqualTo(enquiryId);
+
+        call(HttpMethod.POST, "/my/business-enquiries/" + enquiryId + "/handled", owner, null)
+                .andExpect(jsonPath("$.status").value("HANDLED"));
+        call(HttpMethod.POST, "/my/business-enquiries/" + enquiryId + "/handled", owner, null)
+                .andExpect(jsonPath("$.status").value("HANDLED"));
+        JsonNode customerEnquiries = body(call(HttpMethod.GET, "/my/enquiries", customer, null));
+        assertThat(customerEnquiries.get(0).path("status").asString()).isEqualTo("HANDLED");
+        assertThat(customerEnquiries.get(0).path("customerPhone").isNull()).isTrue();
+
+        JsonNode export = body(call(HttpMethod.GET, "/me/export", customer, null));
+        assertThat(export.path("enquiries").size()).isEqualTo(1);
+        assertThat(export.path("enquiries").get(0).path("message").asString())
+                .isEqualTo("Do you have vegetarian options?");
+    }
+
+    @Test
     void becomingHomeBasedHidesThePointEvenWhenNoLocationIsSent() throws Exception {
         Session owner = signIn(newPhone());
         String id = create(owner, "Moving Home", false);

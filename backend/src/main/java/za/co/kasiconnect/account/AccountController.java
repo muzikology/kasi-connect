@@ -33,10 +33,22 @@ public class AccountController {
     }
 
     public record Export(Me profile, Instant memberSince, List<ConsentService.Consent> consents,
-            List<BusinessDtos.ManagedBusiness> businesses, List<ReportMade> reports) {
+            List<BusinessDtos.ManagedBusiness> businesses, List<ReportMade> reports,
+            List<NotificationMade> notifications, List<FavoriteMade> favourites, List<EnquiryMade> enquiries) {
     }
 
     public record ReportMade(String reason, String details, Instant createdAt) {
+    }
+
+    public record NotificationMade(UUID id, String type, UUID orderId, UUID enquiryId, String recipientRole,
+            Instant createdAt, Instant readAt) {
+    }
+
+    public record FavoriteMade(UUID businessId, Instant savedAt) {
+    }
+
+    public record EnquiryMade(UUID id, UUID businessId, String businessName, String message, String status,
+            Instant createdAt, Instant handledAt) {
     }
 
     public record ProfileUpdate(@Size(max = 80) String displayName) {

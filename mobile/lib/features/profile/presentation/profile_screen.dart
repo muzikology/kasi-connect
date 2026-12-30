@@ -178,6 +178,43 @@ class ProfileScreen extends ConsumerWidget {
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push('/my-businesses'),
                     ),
+                    ListTile(
+                      leading: const Icon(Icons.favorite_border),
+                      title: Text(s.favourites),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/favourites'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.receipt_long_outlined),
+                      title: Text(s.myOrders),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/my-orders'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.mail_outline),
+                      title: Text(s.myEnquiries),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/my-enquiries'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.notifications_outlined),
+                      title: Text(s.notifications),
+                      subtitle: Text(s.viewNotifications),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/notifications'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.store_mall_directory_outlined),
+                      title: Text(s.businessOrders),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/business-orders'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.mark_email_unread_outlined),
+                      title: Text(s.businessEnquiries),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/business-enquiries'),
+                    ),
                     SwitchListTile(
                       secondary: const Icon(Icons.campaign_outlined),
                       title: Text(s.marketingMessages),

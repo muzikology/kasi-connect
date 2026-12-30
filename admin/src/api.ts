@@ -58,6 +58,17 @@ export interface Report {
   createdAt: string;
 }
 
+export interface AdminReview {
+  id: string;
+  orderId: string;
+  businessId: string;
+  businessName: string;
+  rating: number;
+  comment: string | null;
+  status: 'PENDING';
+  createdAt: string;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,

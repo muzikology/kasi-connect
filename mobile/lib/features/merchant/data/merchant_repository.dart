@@ -42,6 +42,50 @@ class ManagedBusiness {
   final List<({String id, bool pending})> photos;
 }
 
+class MerchantAnalytics {
+  MerchantAnalytics.fromJson(Map<String, dynamic> json)
+    : periodDays = json['periodDays'] as int,
+      enquiryTotal = json['enquiryTotal'] as int,
+      enquiryOpen = json['enquiryOpen'] as int,
+      enquiryHandled = json['enquiryHandled'] as int,
+      orders = OrderAnalytics.fromJson(json['orders'] as Map<String, dynamic>),
+      totalSavedFavourites = json['totalSavedFavourites'] as int,
+      allTimeApprovedReviewAverage =
+          (json['allTimeApprovedReviewAverage'] as num?)?.toDouble(),
+      allTimeApprovedReviewCount = json['allTimeApprovedReviewCount'] as int;
+
+  final int periodDays;
+  final int enquiryTotal;
+  final int enquiryOpen;
+  final int enquiryHandled;
+  final OrderAnalytics orders;
+  final int totalSavedFavourites;
+  final double? allTimeApprovedReviewAverage;
+  final int allTimeApprovedReviewCount;
+}
+
+class OrderAnalytics {
+  OrderAnalytics.fromJson(Map<String, dynamic> json)
+    : submitted = json['submitted'] as int,
+      accepted = json['accepted'] as int,
+      rejected = json['rejected'] as int,
+      cancelled = json['cancelled'] as int,
+      expired = json['expired'] as int,
+      ready = json['ready'] as int,
+      completed = json['completed'] as int;
+
+  final int submitted;
+  final int accepted;
+  final int rejected;
+  final int cancelled;
+  final int expired;
+  final int ready;
+  final int completed;
+
+  int get total =>
+      submitted + accepted + rejected + cancelled + expired + ready + completed;
+}
+
 class MerchantRepository {
   MerchantRepository(this._api);
 
@@ -110,6 +154,45 @@ class MerchantRepository {
   Future<void> submit(String id) => _api.post('/my/businesses/$id/submit');
 
   Future<void> confirm(String id) => _api.post('/my/businesses/$id/confirm');
+
+  Future<List<BusinessPromotion>> promotions(String businessId) async => [
+    for (final item
+        in await _api.get('/my/businesses/$businessId/promotions') as List)
+      BusinessPromotion.fromJson(item as Map<String, dynamic>),
+  ];
+
+  Future<void> savePromotion(
+    String businessId,
+    String title,
+    String? description,
+    DateTime endsAt, {
+    String? promotionId,
+  }) {
+    final request = {
+      'title': title,
+      'description': description,
+      'endsAt': endsAt.toUtc().toIso8601String(),
+    };
+    return promotionId == null
+        ? _api.post('/my/businesses/$businessId/promotions', request)
+        : _api.put(
+            '/my/businesses/$businessId/promotions/$promotionId',
+            request,
+          );
+  }
+
+  Future<void> endPromotion(String businessId, String promotionId) =>
+      _api.post('/my/businesses/$businessId/promotions/$promotionId/end');
+
+  Future<MerchantAnalytics> analytics(
+    String businessId,
+    int periodDays,
+  ) async => MerchantAnalytics.fromJson(
+    await _api.get(
+      '/my/businesses/$businessId/analytics',
+      query: {'periodDays': periodDays},
+    ) as Map<String, dynamic>,
+  );
 }
 
 final merchantRepositoryProvider = Provider(
@@ -123,3 +206,14 @@ final myBusinessesProvider = FutureProvider.autoDispose(
 final managedBusinessProvider = FutureProvider.autoDispose.family(
   (ref, String id) => ref.watch(merchantRepositoryProvider).get(id),
 );
+
+final businessPromotionsProvider = FutureProvider.autoDispose.family(
+  (ref, String id) => ref.watch(merchantRepositoryProvider).promotions(id),
+);
+
+final businessAnalyticsProvider = FutureProvider.autoDispose
+    .family<MerchantAnalytics, ({String businessId, int periodDays})>(
+      (ref, query) => ref
+          .watch(merchantRepositoryProvider)
+          .analytics(query.businessId, query.periodDays),
+    );

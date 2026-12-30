@@ -72,12 +72,13 @@ Statuses: Submitted, Accepted, Rejected, Cancelled, Expired, Ready, Completed.
 | Accepted | Cancelled | Either, with reason |
 | Ready | Completed or Cancelled | Merchant |
 
-- Expire unanswered orders after a configurable time (proposed default: 30 minutes) and tell the customer
+- Expire unanswered orders after a configurable time (initial default: 15 minutes) and tell the customer
 - No submissions to closed businesses in the first version
 - Order items snapshot name, unit price, quantity and currency
 - Submission is idempotent; status changes are safe under concurrency
 - Record every status change
 - Payment is cash or direct to the business
+- Do not collect or store delivery addresses in the first order-request slice; customers coordinate delivery details directly with the business
 
 ## 8. Technical design
 **Data:** UUIDs where appropriate, audit timestamps, ownership, decimal money with explicit currency (ZAR), indexes and constraints.

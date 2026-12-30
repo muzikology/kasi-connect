@@ -50,4 +50,22 @@ class EndpointAccessTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
+
+    @Test
+    void notificationInboxRequiresAuthentication() throws Exception {
+        mvc.perform(get("/api/v1/my/notifications"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void favouritesRequireAuthentication() throws Exception {
+        mvc.perform(get("/api/v1/my/favourites"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void enquiriesRequireAuthentication() throws Exception {
+        mvc.perform(get("/api/v1/my/enquiries"))
+                .andExpect(status().isUnauthorized());
+    }
 }

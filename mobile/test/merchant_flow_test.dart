@@ -33,6 +33,101 @@ Map<String, dynamic> managedJson({
 };
 
 void main() {
+  testWidgets('a merchant can view analytics and change the reporting period', (
+    tester,
+  ) async {
+    final item = {
+      'id': 'i1',
+      'type': 'PRODUCT',
+      'name': 'Braids',
+      'description': null,
+      'price': 250.0,
+      'available': true,
+    };
+    final business = managedJson(items: [item], status: 'PUBLISHED');
+    final server = FakeServer({
+      ...browsingRoutes(),
+      'GET /me': (_) => (
+        200,
+        {
+          'phone': '+27821234567',
+          'displayName': null,
+          'roles': ['CUSTOMER', 'OWNER'],
+          'marketingOptIn': false,
+          'consentRequired': false,
+        },
+      ),
+      'GET /my/businesses': (_) => (200, [business]),
+      'GET /my/businesses/l1': (_) => (200, business),
+      'GET /my/businesses/l1/promotions': (_) => (200, <Object>[]),
+      'GET /my/businesses/l1/analytics': (request) {
+        final days = int.parse(
+          request.queryParameters['periodDays'].toString(),
+        );
+        return (
+          200,
+          {
+            'periodDays': days,
+            'fromInclusive': '2026-12-01T00:00:00Z',
+            'toExclusive': '2026-12-30T00:00:00Z',
+            'enquiryTotal': days == 7 ? 1 : 3,
+            'enquiryOpen': 1,
+            'enquiryHandled': days == 7 ? 0 : 2,
+            'orders': {
+              'submitted': 1,
+              'accepted': 0,
+              'rejected': 0,
+              'cancelled': 0,
+              'expired': 0,
+              'ready': 0,
+              'completed': days == 7 ? 0 : 1,
+            },
+            'totalSavedFavourites': 4,
+            'allTimeApprovedReviewAverage': 4.5,
+            'allTimeApprovedReviewCount': 2,
+          },
+        );
+      },
+    });
+    final tokens = MemoryTokens()..tokens = const Tokens('access', 'refresh');
+    await pumpApp(tester, server, tokens: tokens);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Profile'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My businesses'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thandi Salon'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Business activity'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Last 30 days'), findsOneWidget);
+    expect(find.text('Order requests (2)'), findsOneWidget);
+    expect(find.text('Currently saved by customers'), findsOneWidget);
+    expect(find.text('Average rating: 4.5 / 5 · 2 reviews'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButton<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Last 7 days').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Last 7 days'), findsOneWidget);
+    expect(find.text('Order requests (1)'), findsOneWidget);
+    expect(
+      server.calls.any(
+        (call) =>
+            call.path.endsWith('/analytics') &&
+            call.queryParameters['periodDays'] == 7,
+      ),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('an owner creates a draft, adds an item and submits it', (
     tester,
   ) async {
