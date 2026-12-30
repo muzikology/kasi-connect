@@ -195,6 +195,8 @@ void main() {
     expect(find.text('No business listed yet'), findsOneWidget);
     await tester.tap(find.text('Add business'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Register my business'));
+    await tester.pumpAndSettle();
 
     Future<void> press(Finder finder) async {
       await tester.ensureVisible(finder);

@@ -16,6 +16,8 @@ import '../../features/merchant/presentation/my_businesses_screen.dart';
 import '../../features/notifications/presentation/notification_screen.dart';
 import '../../features/orders/presentation/order_screens.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/recommendations/presentation/listing_choice_screen.dart';
+import '../../features/recommendations/presentation/recommendation_screens.dart';
 import '../storage/token_store.dart';
 import 'app_shell.dart';
 
@@ -132,6 +134,31 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
+        path: '/add-business',
+        redirect: signedIn,
+        builder: (_, _) => const ListingChoiceScreen(),
+      ),
+      GoRoute(
+        path: '/recommendations/new',
+        redirect: signedIn,
+        builder: (_, _) => const RecommendationFormScreen(),
+      ),
+      GoRoute(
+        path: '/recommendations/submitted',
+        redirect: signedIn,
+        builder: (_, _) => const RecommendationSubmittedScreen(),
+      ),
+      GoRoute(
+        path: '/recommendations/claim',
+        redirect: signedIn,
+        builder: (_, _) => const ClaimRecommendationScreen(),
+      ),
+      GoRoute(
+        path: '/my-recommendations',
+        redirect: signedIn,
+        builder: (_, _) => const MyRecommendationsScreen(),
+      ),
+      GoRoute(
         path: '/sign-in',
         builder: (_, state) {
           // Only in-app paths are followed.
@@ -142,6 +169,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           final merchantPath =
               next == '/my-businesses' ||
               (next?.startsWith('/my-businesses/') ?? false);
+          final recommendationPath =
+              next == '/add-business' ||
+              next == '/my-recommendations' ||
+              (next?.startsWith('/recommendations/') ?? false);
           final notificationsPath = next == '/notifications';
           final favouritesPath = next == '/favourites';
           final businessProfilePath = RegExp(
@@ -156,6 +187,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             next:
                 orderPath ||
                     merchantPath ||
+                    recommendationPath ||
                     notificationsPath ||
                     favouritesPath ||
                     businessProfilePath ||

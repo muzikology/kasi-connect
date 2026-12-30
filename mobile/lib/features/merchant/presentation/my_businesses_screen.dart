@@ -23,56 +23,72 @@ class MyBusinessesScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(s.myBusinesses)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          await context.push('/my-businesses/new');
+          await context.push('/add-business');
           ref.invalidate(myBusinessesProvider);
         },
         icon: const Icon(Icons.add_business),
         label: Text(s.addBusiness),
       ),
-      body: ref
-          .watch(myBusinessesProvider)
-          .when(
-            loading: () => const Loading(),
-            error: (error, _) => ErrorState(
-              error: error,
-              onRetry: () => ref.invalidate(myBusinessesProvider),
+      body: Column(
+        children: [
+          Card(
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: ListTile(
+              leading: const Icon(Icons.volunteer_activism_outlined),
+              title: Text(s.myRecommendations),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/my-recommendations'),
             ),
-            data: (businesses) => businesses.isEmpty
-                ? MessageState(
-                    icon: Icons.storefront,
-                    title: s.noBusinessTitle,
-                    body: s.noBusinessBody,
-                  )
-                : Narrow(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                      children: [
-                        for (final business in businesses)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Card(
-                              child: ListTile(
-                                title: Text(business.name),
-                                subtitle: Text(
-                                  [
-                                    statusText(context, business.status),
-                                    if (business.confirmationDue) s.confirmDue,
-                                  ].join('\n'),
-                                ),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () async {
-                                  await context.push(
-                                    '/my-businesses/${business.id}',
-                                  );
-                                  ref.invalidate(myBusinessesProvider);
-                                },
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
           ),
+          Expanded(
+            child: ref
+                .watch(myBusinessesProvider)
+                .when(
+                  loading: () => const Loading(),
+                  error: (error, _) => ErrorState(
+                    error: error,
+                    onRetry: () => ref.invalidate(myBusinessesProvider),
+                  ),
+                  data: (businesses) => businesses.isEmpty
+                      ? MessageState(
+                          icon: Icons.storefront,
+                          title: s.noBusinessTitle,
+                          body: s.noBusinessBody,
+                        )
+                      : Narrow(
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                            children: [
+                              for (final business in businesses)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Card(
+                                    child: ListTile(
+                                      title: Text(business.name),
+                                      subtitle: Text(
+                                        [
+                                          statusText(context, business.status),
+                                          if (business.confirmationDue)
+                                            s.confirmDue,
+                                        ].join('\n'),
+                                      ),
+                                      trailing: const Icon(Icons.chevron_right),
+                                      onTap: () async {
+                                        await context.push(
+                                          '/my-businesses/${business.id}',
+                                        );
+                                        ref.invalidate(myBusinessesProvider);
+                                      },
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                ),
+          ),
+        ],
+      ),
     );
   }
 }

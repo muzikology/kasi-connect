@@ -38,6 +38,7 @@ abstract class ApiTestSupport {
     private static final AtomicInteger NUMBERS = new AtomicInteger(1_000_000);
 
     static final Map<String, String> CODES = new ConcurrentHashMap<>();
+    static final Map<String, String> INVITATION_CODES = new ConcurrentHashMap<>();
 
     @TestConfiguration(proxyBeanMethods = false)
     static class Sms {
@@ -46,10 +47,15 @@ abstract class ApiTestSupport {
         @Primary
         SmsSender capturingSms() {
             var code = Pattern.compile("\\d{6}");
+            var invitation = Pattern.compile("enter code ([A-Za-z0-9_-]+) in the app");
             return (phone, message) -> {
                 var found = code.matcher(message);
                 if (found.find()) {
                     CODES.put(phone, found.group());
+                }
+                var invite = invitation.matcher(message);
+                if (invite.find()) {
+                    INVITATION_CODES.put(phone, invite.group(1));
                 }
             };
         }

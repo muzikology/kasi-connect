@@ -5,6 +5,7 @@ import Audit from './Audit';
 import Listings from './Listings';
 import Login from './Login';
 import { Agents, Reports } from './Moderation';
+import Recommendations from './Recommendations';
 import Reviews from './Reviews';
 import './styles.css';
 
@@ -13,6 +14,7 @@ const tabs = {
   reports: 'Reports',
   reviews: 'Reviews',
   agents: 'Agents',
+  recommendations: 'Recommendations',
   audit: 'Audit',
 };
 
@@ -46,6 +48,7 @@ function App() {
       {tab === 'reports' && <Reports />}
       {tab === 'reviews' && <Reviews />}
       {tab === 'agents' && <Agents />}
+      {tab === 'recommendations' && <Recommendations />}
       {tab === 'audit' && <Audit />}
     </main>
   );

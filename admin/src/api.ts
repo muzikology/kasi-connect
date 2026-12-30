@@ -129,6 +129,14 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
 
 /** Unpublished photos need the token, so they cannot be loaded by a plain image tag. */
 export async function photoUrl(id: string): Promise<string> {
-  const response = await request(`/photos/${encodeURIComponent(id)}?thumb=true`, 'GET');
+  return protectedPhoto(`/photos/${encodeURIComponent(id)}?thumb=true`);
+}
+
+export async function recommendationPhotoUrl(id: string): Promise<string> {
+  return protectedPhoto(`/admin/recommendations/${encodeURIComponent(id)}/photo`);
+}
+
+async function protectedPhoto(path: string): Promise<string> {
+  const response = await request(path, 'GET');
   return URL.createObjectURL(await response.blob());
 }

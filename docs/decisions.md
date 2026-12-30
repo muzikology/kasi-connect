@@ -22,6 +22,14 @@ The first person to sign in with an admin's number can set up the authenticator,
 - Hours whose closing time is not after the opening time run into the next day.
 - Owners are asked in the app to confirm details every 30 days.
 
+## Community recommendations
+- The listing entry point offers the existing owner/manager registration flow or a separate short community recommendation form. Recommendations are stored separately and never grant the recommender business-management access.
+- Recommendation contact details are private and accepted only with the recommender's explicit permission to share and contact. Contact numbers are cleared after rejection or owner claim; recommendation photos are metadata-stripped, private to administrators, and removed after rejection or owner claim.
+- Administrators review recommendations. Potential matches against existing listings and recommendations are flagged for review; a recommender must confirm visible published matches before submitting.
+- An administrator may invite an owner only when contact permission and a phone number are present. The single-use invitation code is stored as a keyed hash, expires after seven days, and is bound to the invited phone. The signed-in owner must verify that phone with OTP and explicitly enter the code to claim.
+- Claiming creates a normal owner-controlled draft prefilled with the suggested name, category, area and verified owner phone. The owner completes the existing registration requirements and submits it through the existing moderation process; publication and identity verification remain separate.
+- Submitters can view recommendation status. Recommendation records are included in account export and are deleted with the submitter's account; unused invitation records are purged after expiry.
+
 ## Location privacy
 - Home-based listings show a point snapped to a grid of about 500 m. Street address and landmark are never public for them.
 - Public distances are measured from the public point.

@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import za.co.kasiconnect.business.BusinessDtos;
 import za.co.kasiconnect.identity.ConsentService;
+import za.co.kasiconnect.recommendation.RecommendationDtos;
 
 /** The signed-in person's own data: view, correct, export and delete (POPIA). */
 @RestController
@@ -34,7 +35,8 @@ public class AccountController {
 
     public record Export(Me profile, Instant memberSince, List<ConsentService.Consent> consents,
             List<BusinessDtos.ManagedBusiness> businesses, List<ReportMade> reports,
-            List<NotificationMade> notifications, List<FavoriteMade> favourites, List<EnquiryMade> enquiries) {
+            List<NotificationMade> notifications, List<FavoriteMade> favourites, List<EnquiryMade> enquiries,
+            List<RecommendationDtos.Exported> recommendations) {
     }
 
     public record ReportMade(String reason, String details, Instant createdAt) {

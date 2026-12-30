@@ -188,7 +188,7 @@ class HomeScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 12),
                             FilledButton(
-                              onPressed: () => context.push('/my-businesses'),
+                              onPressed: () => context.push('/add-business'),
                               child: Text(context.l10n.listBannerAction),
                             ),
                           ],

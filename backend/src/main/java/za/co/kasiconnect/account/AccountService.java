@@ -15,6 +15,7 @@ import za.co.kasiconnect.common.error.ApiException;
 import za.co.kasiconnect.identity.ConsentService;
 import za.co.kasiconnect.identity.User;
 import za.co.kasiconnect.identity.UserRepository;
+import za.co.kasiconnect.recommendation.RecommendationService;
 
 @Service
 @Transactional
@@ -26,15 +27,17 @@ public class AccountService {
     private final BusinessService businessService;
     private final AuditLog audit;
     private final JdbcClient jdbc;
+    private final RecommendationService recommendations;
 
     public AccountService(UserRepository users, ConsentService consents, BusinessRepository businesses,
-            BusinessService businessService, AuditLog audit, JdbcClient jdbc) {
+            BusinessService businessService, AuditLog audit, JdbcClient jdbc, RecommendationService recommendations) {
         this.users = users;
         this.consents = consents;
         this.businesses = businesses;
         this.businessService = businessService;
         this.audit = audit;
         this.jdbc = jdbc;
+        this.recommendations = recommendations;
     }
 
     @Transactional(readOnly = true)
@@ -117,11 +120,13 @@ public class AccountService {
                 reports,
                 notifications,
                 favourites,
-                enquiries);
+                enquiries,
+                recommendations.export(id));
     }
 
     public void delete(UUID id) {
         User user = user(id);
+        recommendations.deleteSubmittedBy(id);
         businesses.findByOwnerIdOrOwnerPhone(id, user.getPhone()).forEach(businessService::remove);
         businesses.flush();
         jdbc.sql("DELETE FROM otp_challenges WHERE phone = ?").param(user.getPhone()).update();
